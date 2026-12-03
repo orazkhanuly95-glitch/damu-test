@@ -84,6 +84,7 @@ sub,sup{font-size:.72em;line-height:0}
 .fig{position:relative;height:clamp(300px,33vw,420px);background:var(--soft)}
 .fig canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .ro{padding:10px 14px 6px;display:grid;gap:4px}
+#ro:empty{display:none}
 .eq{font-size:15.5px;line-height:1.95;overflow-wrap:anywhere}
 .eq.fd{color:var(--ink2)}
 .note{color:var(--ink2);font-size:14.5px;line-height:1.5;display:block}
@@ -92,6 +93,7 @@ sub,sup{font-size:.72em;line-height:0}
 .fr>span:first-child{border-bottom:1.4px solid currentColor;padding:0 .25em 1px}
 .fr>span:last-child{padding:1px .25em 0}
 .hid{display:inline-block;min-width:2.4em;text-align:center;border-radius:6px;background:var(--soft);border:1.5px dashed var(--ink2);line-height:1.45}
+.rostep{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rostep:empty{display:none}.rostep .btn{min-height:40px;font-size:14.5px}.rostep span{color:var(--ink2);font-size:14px}
 .bars{display:grid;gap:7px;margin-top:6px}
 .br{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(5.5em,auto);gap:10px;align-items:center;font-size:15px}
 .br .bl{font-weight:700}
@@ -610,7 +612,7 @@ SCN.orbit=function(cf){const p={v:cf.v};const sc=mk(cf,p,{play:true,auto:true,th
     rt(c,'Жер',cx,cy+5,{size:16,weight:700,color:'#fff',align:'center',halo:'rgba(5,12,30,.6)'});
     tag(c,'«Союз»: m = 6,6·10^{3} т',12,22,{size:13,bg:'rgba(255,255,255,.92)',color:'#10233f'});tag(c,'Анимация жылдамдатылған: бір айналым ≈ 90 мин',12,H-16,{size:12,weight:600,bg:'rgba(255,255,255,.85)',color:'#10233f'})};
   sc.lines=function(){return['m = 6,6·10<sup>3</sup> т = 6,6·10<sup>3</sup> · 10<sup>3</sup> кг = 6,6·10<sup>6</sup> кг','υ = '+u(nf(p.v/1000,2),'км/с')+' = '+u(sci(p.v),'м/с'),
-    'E<sub>к</sub> = '+fr('mυ'+S2,'2')+' = '+fr('6,6·10<sup>6</sup> · ('+sci(p.v)+')'+S2,'2')+' = '+Q('Ek',u(sci(E(),2),'Дж')),'<span class="note">Дәрежелер: (10<sup>3</sup>)<sup>2</sup> = 10<sup>6</sup>;  10<sup>6</sup> · 10<sup>6</sup> = 10<sup>12</sup>.</span>']};
+    'E<sub>к</sub> = '+fr('mυ'+S2,'2')+' = '+fr('6,6·10<sup>6</sup> · ('+sci(p.v)+')'+S2,'2')+' = '+Q('Ek',u(sci(E(),2),'Дж'))]};
   sc.bars=function(){return[{k:'Ek',lab:'E<sub>к</sub>',v:E(),max:cf.m*7800*7800,col:'ek',f:x=>u(sci(x,2),'Дж')}]};
   return sc};
 
@@ -718,7 +720,7 @@ SCN.table=function(cf){
     tag(c,'m = '+nf(p.m*1000)+' г',gx,yT-gh-18,{align:'center',size:13,stroke:PAL.line});
     dimV(c,tx-26,yF,yT,PAL.ink,'h = '+nf(p.h*100)+' см');
     const zy=p.z?yT:yF;dash(c,0,zy,W,zy,PAL.ep,2.2,[7,5]);tag(c,'Нөлдік деңгей: E_п = 0',W-10,zy-16,{align:'right',size:12.5,color:PAL.ep,stroke:PAL.ep})};
-  sc.lines=function(){return['m = '+u(nf(p.m*1000),'г')+' = '+u(nf(p.m),'кг')+';  h = '+u(nf(p.h*100),'см')+' = '+u(nf(p.h),'м'),p.z?'Үстел бетіне қатысты биіктік: h = 0':'Еденге қатысты биіктік: h = '+u(nf(p.h),'м'),'E<sub>п</sub> = mgh = '+nf(p.m)+' · 10 · '+nf(hr())+' = '+Q('Ep',eng(E())),'<span class="note">Потенциалдық энергия нөлдік деңгейді қайдан алғанымызға тәуелді.</span>']};
+  sc.lines=function(){return['m = '+u(nf(p.m*1000),'г')+' = '+u(nf(p.m),'кг')+';  h = '+u(nf(p.h*100),'см')+' = '+u(nf(p.h),'м'),p.z?'Үстел бетіне қатысты биіктік: h = 0':'Еденге қатысты биіктік: h = '+u(nf(p.h),'м'),'E<sub>п</sub> = mgh = '+nf(p.m)+' · 10 · '+nf(hr())+' = '+Q('Ep',eng(E())),'<span class="note">Нөлдік деңгейді ауыстырып көр: E<sub>п</sub> қалай өзгереді?</span>']};
   sc.bars=function(){return[{k:'Ep',lab:'E<sub>п</sub>',v:E(),max:cf.m*g10*cf.h*2,col:'ep',f:eng}]};
   return sc};
 /* ===== 10. Серіппе (Eп = kx²/2) — барлық түрлері ===== */
@@ -756,7 +758,7 @@ function springMake(cf,md){
       else L.push('x = '+cmS(x)+' = '+u(nf(Math.abs(x),4),'м')+(x<0?' (сығылу)':'')+';  F = kx = '+num(p.k)+' · '+nf(Math.abs(x),4)+' = '+u(num(Fo()),'Н'));
       L.push('E<sub>п</sub> = '+fr('kx'+S2,'2')+' = '+fr(num(p.k)+' · '+nf(Math.abs(x),4)+S2,'2')+' = '+Q('E',eng(E())));
       if(tgt){const ok=Math.abs(E()-tgt)<=tgt*.006;L.push(ok?'<div class="win">Табылды: k = '+u(num(p.k),'Н/м')+(p.k>=1000?' = '+u(nf(p.k/1000),'кН/м'):'')+' болғанда E<sub>п</sub> = '+eng(tgt)+'</div>':'<span class="note">Қатаңдықты өзгертіп, E<sub>п</sub> жолағын қара белгіге жеткіз.</span>')}
-      else L.push('<span class="note">Графиктегі үшбұрыштың ауданы: ½ · x · F = ½ · x · kx = '+fr('kx'+S2,'2')+'</span>');return L};
+      return L};
     sc.bars=function(){const m0=tgt||cf.k*(cf.x||cf.F/cf.k)*(cf.x||cf.F/cf.k)/2;return[{k:'E',lab:'E<sub>п</sub>',v:E(),max:m0*2,col:'ep',tg:tgt||undefined,f:eng}]};
     return sc}
   /* --- бірі созылған, бірі сығылған --- */
@@ -766,7 +768,7 @@ function springMake(cf,md){
       sRow(c,{x0:x0,y:ya,pxcm:pxcm,L0:L0,x:p.d*100,F:p.k*p.d,Fmax:p.k*.09,Flab:'F',ruler:rl,rTo:L0+9,xlab:'x = '+cmS(p.d),lab:'1-серіппе: созылған'});
       sRow(c,{x0:x0,y:yb,pxcm:pxcm,L0:L0,x:-p.d*100,F:p.k*p.d,Fmax:p.k*.09,Flab:'F',ruler:rl,rTo:L0+9,xlab:'x = '+cmS(p.d),lab:'2-серіппе: сығылған'});
       const xm=niceUp(p.d*100*1.3),Fm=Math.max(p.k*xm/100*1.05,1);fxGraph(g,lay.gr,{xmax:xm,xu:'см',xd:100,Fmax:Fm,neg:true,lines:[{k:p.k,col:PAL.ep,x:p.d*100,area:'tri',alab:'E_1'},{k:p.k,col:PAL.ep,x:-p.d*100,area:'tri',alab:'E_2'}]})};
-    sc.lines=function(){return['E<sub>1</sub> = '+fr('kx<sub>1</sub>'+S2,'2')+' = '+fr(nf(p.k)+' · ('+nf(p.d)+')'+S2,'2')+' = '+eng(E()),'E<sub>2</sub> = '+fr('kx<sub>2</sub>'+S2,'2')+' = '+fr(nf(p.k)+' · (−'+nf(p.d)+')'+S2,'2')+' = '+eng(E()),'<span class="note">(+x)<sup>2</sup> = (−x)<sup>2</sup>: созу мен сығу бірдей болса, энергиялар да бірдей. Графикте екі үшбұрыштың ауданы тең.</span>']};
+    sc.lines=function(){return['E<sub>1</sub> = '+fr('kx<sub>1</sub>'+S2,'2')+' = '+fr(nf(p.k)+' · ('+nf(p.d)+')'+S2,'2')+' = '+eng(E()),'E<sub>2</sub> = '+fr('kx<sub>2</sub>'+S2,'2')+' = '+fr(nf(p.k)+' · (−'+nf(p.d)+')'+S2,'2')+' = '+eng(E())]};
     sc.bars=function(){const m=cf.k*cf.x*cf.x;return[{k:'e1',lab:'E<sub>1</sub>',v:E(),max:Math.max(m,E()*1.1),col:'ep',f:eng},{k:'e2',lab:'E<sub>2</sub>',v:E(),max:Math.max(m,E()*1.1),col:'ep',f:eng}]};
     return sc}
   /* --- екі күйді салыстыру (k, x өзгерсе) --- */
@@ -838,7 +840,7 @@ function springMake(cf,md){
       const xn=x0+L0*pxcm;dash(c,xn,y-R-40,xn,yT,PAL.ink2,1.2,[4,4]);if(!this.anim&&p.x>.004)dimH(c,xe,xn,y-R-30,PAL.ep,'сығылу x = '+cmS(p.x));
       if(this.ph>=1&&bx<W){arrow(c,bx+r+6,y,bx+r+6+40+vb()*12,y,PAL.ek,3.4,12);rt(c,'υ ≈ '+nf(vb(),1)+' м/с',bx+r+8,y-r-8,{size:13.5,weight:700,color:PAL.ek,halo:PAL.halo})}
       tag(c,this.ph>=1?'Серіппенің энергиясы шардың E_к энергиясына айналды':'Сығылған серіппеде энергия жинақталды: E_п',12,22,{size:13,stroke:PAL.line})};
-    sc.lines=function(){return['Сығылған серіппе: E<sub>п</sub> = '+fr('kx'+S2,'2')+' = '+fr(k+' · '+nf(p.x)+S2,'2')+' = '+eng(E()),'Босатқанда: E<sub>к</sub> (шар) = E<sub>п</sub> ⇒ υ = '+u(nf(vb(),2),'м/с')+' (m = 100 г)','<span class="note">Потенциалдық энергия — денелердің (не дене бөліктерінің) өзара орналасуына байланысты энергия: көтерілген жүк, серпімді деформацияланған серіппе.</span>']};
+    sc.lines=function(){return['Сығылған серіппе: E<sub>п</sub> = '+fr('kx'+S2,'2')+' = '+fr(k+' · '+nf(p.x)+S2,'2')+' = '+eng(E()),'Босатқанда: E<sub>к</sub> (шар) = E<sub>п</sub> ⇒ υ = '+u(nf(vb(),2),'м/с')+' (m = 100 г)','<span class="note">Серіппені сығып, «Босату» батырмасын бас.</span>']};
     sc.bars=function(){const e=E(),d=sc.anim&&sc.ph>=1;return[{k:'s',lab:'E<sub>п</sub>',v:d?0:e,max:k*.1*.1/2,col:'ep',f:eng},{k:'b',lab:'E<sub>к</sub>',v:d?e:0,max:k*.1*.1/2,col:'ek',f:eng}]};return sc}
   /* --- ұзындықтармен берілген серіппе (L0 → L) --- */
   if(md==='len'){const p={L:cf.L};const L0=cf.L0,kk=cf.F1/.01;const sc=mk(cf,p,{});const comp=cf.L<L0;sc.vars.push(V('L','Серіппе ұзындығы','L','см',comp?L0-15:L0,comp?L0:L0+15,.5));
@@ -871,7 +873,7 @@ function springMake(cf,md){
       for(const m of[x1,x2]){const xx=x0+(L0+m*100)*pxcm;dash(c,xx,y-R-6,xx,y+R+(big?44:12),PAL.ek,1.8,[3,3]);rt(c,m===x1?'x₁':'x₂',xx,y+R+(big?60:26),{size:12.5,weight:700,color:PAL.ek,align:'center',halo:PAL.halo})}
       fxGraph(g,lay.gr,{xmax:20,xu:'см',xd:100,Fmax:70,lines:[{k:k,col:PAL.ep,x:p.x*100,x1:p.x>x1+1e-9?10:0,area:p.x>x1+1e-9?'trap':'tri',alab:p.x>x1+1e-9?'ΔE':'E_п'}]})};
     sc.lines=function(){const L=['x<sub>1</sub> = 10 см = 0,1 м:  E<sub>1</sub> = '+fr('kx<sub>1</sub>'+S2,'2')+' = '+fr(k+' · 0,1'+S2,'2')+' = '+eng(E(x1)),'x = '+cmS(p.x)+' = '+u(nf(p.x),'м')+':  E = '+fr('kx'+S2,'2')+' = '+fr(k+' · '+nf(p.x)+S2,'2')+' = '+Q('dE',eng(E(p.x)))];
-      if(p.x>x1+1e-9)L.push('ΔE = E − E<sub>1</sub> = '+Q('dE',eng(E(p.x)-E(x1)))+'  (графиктегі трапецияның ауданы)');L.push('<span class="note">(x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> алуға болмайды: әр күйдің энергиясын бөлек есептеп, айырмасын ал.</span>');return L};
+      if(p.x>x1+1e-9)L.push('ΔE = E − E<sub>1</sub> = '+Q('dE',eng(E(p.x)-E(x1)))+'  (графиктегі трапецияның ауданы)');L.push('<span class="note">«10 см → 15 см созу» батырмасын бас.</span>');return L};
     sc.bars=function(){return[{k:'e1',lab:'E<sub>1</sub>',v:E(x1),max:E(.2),col:'ink2',f:eng},{k:'dE',lab:'E',v:E(p.x),max:E(.2),col:'ep',f:eng}]};return sc}
   /* --- тәжірибе кестесі бойынша --- */
   if(md==='table'){const TX=[0,.02,.04,.06,.08,.1],TF=[0,.5,1,1.5,2,2.5];const p={x:cf.x};const sc=mk(cf,p,{});sc.vars.push({id:'x',lab:'Кестедегі созылу',sym:'x',list:TX,fmt:v=>nf(v)+' м'});
@@ -951,7 +953,7 @@ const PR=[
  st:[['Берілгені',GV(['m<sub>т</sub> = 18m<sub>ж</sub>','υ<sub>т</sub> = '+fr('υ<sub>ж</sub>','6')],fr('W<sub>т</sub>','W<sub>ж</sub>')+' — ?')],['Формула',EQ('W = '+F2('mυ'+S2)+'  ⇒  W ~ m · υ'+S2)],['Есептеу',EQ(fr('W<sub>т</sub>','W<sub>ж</sub>')+' = 18 · ('+fr('1','6')+')'+S2+' = '+fr('18','36')+' = '+fr('1','2'))],['Жауабы','<b>B)</b> 1/2']],
  w:{D:'18/6 = 3 — жылдамдықты квадратта: (1/6)² = 1/36.',A:'18 · 1/36 = 1/2, 1 емес.',C:'Қатынасты керісінше алдың: W<sub>т</sub>/W<sub>ж</sub> = 1/2.',E:'18/36 = 1/2 болады.'}},
 {t:1,l:'B',n:4,q:'Автомобиль 72 км/сағ жылдамдықпен қозғалады. Кинетикалық энергиясын екі есе арттыру үшін оның қозғалу жылдамдығы',o:['40 м/с','20 м/с','5 м/с','20√2 м/с','10√2 м/с'],a:'D',
- sc:{type:'move',obj:'car',m:1000,mDisp:'t',v:20,target:'x2',note:'υ<sub>1</sub> = 72 км/сағ = 20 м/с. Масса кез келген болуы мүмкін (мұнда 1 т): жауапқа әсер етпейді.',sl:{v:[10,45,.1]},ask:['v']},
+ sc:{type:'move',obj:'car',m:1000,mDisp:'t',v:20,target:'x2',note:'Масса кез келген болуы мүмкін (мұнда 1 т): жауапқа әсер етпейді.',sl:{v:[10,45,.1]},ask:['v']},
  st:[['Берілгені',GV(['υ<sub>1</sub> = 72 км/сағ','E<sub>2</sub> = 2E<sub>1</sub>'],'υ<sub>2</sub> — ?')],['ХБЖ',EQ('υ<sub>1</sub> = 72 км/сағ = 20 м/с')],['Формула','Масса өзгермейді, сондықтан E ~ υ'+S2+':'+EQ(fr('E<sub>2</sub>','E<sub>1</sub>')+' = ('+fr('υ<sub>2</sub>','υ<sub>1</sub>')+')'+S2+' = 2  ⇒  υ<sub>2</sub> = υ<sub>1</sub>√2')],['Есептеу',EQ('υ<sub>2</sub> = 20√2 м/с ≈ 28,3 м/с')],['Жауабы','<b>D)</b> 20√2 м/с']],
  w:{A:'40 м/с: жылдамдық 2 есе артса, энергия 4 есе артады.',B:'20 м/с — бастапқы жылдамдық, энергия өзгермейді.',C:'5 м/с болса, энергия кемиді.',E:'10√2 ≈ 14 м/с — бастапқыдан кіші, энергия кемиді.'}},
 {t:1,l:'B',n:5,q:'Жылдамдығы 10 м/с автомобильдің кинетикалық энергиясы 2 есе кемігенде пайда болған жылдамдық',o:['√30 м/с','√40 м/с','√20 м/с','√5 м/с','√50 м/с'],a:'E',
@@ -1202,7 +1204,7 @@ function renderSteps(){const id=pid(P),n=STEPN[id]||0,st=P.st;
 
 /* ---- симулятор ---- */
 function loadScene(){let s=null;try{s=SCN[P.sc.type](P.sc)}catch(e){console.error(e)}SC=s;if(!SC)return;
-  running=!!(SC.auto&&!reduce);depStat={};depT=0;roCache='';barsKey='';
+  running=!!(SC.auto&&!reduce);depStat={};depT=0;roCache=null;barsKey='';
   $('sTitle').textContent=P.sc.title||TITLES[P.sc.type]||'Симулятор';$('fig').classList.toggle('tall',!!SC.tall);buildCtl();buildBars();dirty=true;updRO(true)}
 function rng(v){if(v.list){let bi=0,bd=1e99;v.list.forEach((x,i)=>{const d=Math.abs(x-SC.p[v.id]);if(d<bd){bd=d;bi=i}});return{min:0,max:v.list.length-1,step:1,val:bi}}
   const mx=typeof v.max==='function'?v.max():v.max;return{min:v.min,max:Number(mx.toFixed(4)),step:v.step,val:Number((SC.p[v.id]/v.fac).toFixed(6))}}
@@ -1229,8 +1231,9 @@ function updBars(){const b=SC.bars();const key=b.map(x=>x.k+(x.tg!==undefined?'+
     r.querySelector('.bv').innerHTML=h?'?':bvT(x.f?x.f(x.v):nf(x.v));const tg=r.querySelector('.tg');if(tg)tg.style.left=clamp(x.tg/x.max*100,0,100)+'%';r.classList.toggle('over',!h&&x.v>x.max*1.0001)})}
 function renderDeps(){const el=$('deps');if(!SC.deps){if(el.innerHTML)el.innerHTML='';return}
   const h='<span class="dl">'+(P.t===1?'E<sub>к</sub>':'E<sub>п</sub>')+' неге тәуелді?</span>'+SC.deps.map(d=>{const s=depStat[d.id]||'';return'<span class="dep '+s+'">'+d.lab+': '+(s==='yes'?'әсер етеді':s==='no'?'әсер етпейді':'жылжытып көр')+'</span>'}).join('');if(el.innerHTML!==h)el.innerHTML=h}
+function isFree(x){return x.indexOf('<div class="win"')===0||x.indexOf('<span class="note"')===0}
 function updRO(force){if(!SC)return;const now=performance.now();if(!force&&now-roAt<90)return;roAt=now;let L=[];try{L=SC.lines()}catch(e){console.error(e)}
-  const s=L.map(x=>x.indexOf('<div')===0?x:'<div class="eq">'+x+'</div>').join('');if(s!==roCache){$('ro').innerHTML=s;roCache=s}
+  const s=L.filter(isFree).join('');if(s!==roCache){$('ro').innerHTML=s;roCache=s}
   try{updBars()}catch(e){console.error(e)}renderDeps()}
 function liveSync(){for(const v of SC.vars){if(!v.live)continue;const inp=$('v_'+v.id);if(!inp)continue;const r=rng(v);inp.value=r.val;setPct(inp);$('o_'+v.id).innerHTML=vtxt(v)}}
 function draw(){if(!SC||!G.W)return;const c=G.c;c.save();c.clearRect(0,0,G.W,G.H);try{SC.draw(G)}catch(e){console.error(e)}c.restore()}
