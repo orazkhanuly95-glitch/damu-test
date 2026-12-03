@@ -92,6 +92,7 @@ sub,sup{font-size:.72em;line-height:0}
 .fr>span:first-child{border-bottom:1.4px solid currentColor;padding:0 .25em 1px}
 .fr>span:last-child{padding:1px .25em 0}
 .hid{display:inline-block;min-width:2.4em;text-align:center;border-radius:6px;background:var(--soft);border:1.5px dashed var(--ink2);line-height:1.45}
+.rostep{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rostep:empty{display:none}.rostep .btn{min-height:40px;font-size:14.5px}.rostep span{color:var(--ink2);font-size:14px}
 .bars{display:grid;gap:7px;margin-top:6px}
 .br{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(5.5em,auto);gap:10px;align-items:center;font-size:15px}
 .br .bl{font-weight:700}
@@ -132,7 +133,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
  <section class="sim" aria-label="Симулятор">
   <div class="shead"><span id="sTitle">Симулятор</span><label class="sw"><input type="checkbox" id="hideT" checked> Жауапты жасыру</label></div>
   <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Есеп шартының симуляциясы"></canvas></div>
-  <div class="ro"><div id="ro"></div><div class="bars" id="bars"></div><div class="deps" id="deps"></div></div>
+  <div class="ro"><div id="ro"></div><div class="rostep" id="roStep"></div><div class="bars" id="bars"></div><div class="deps" id="deps"></div></div>
   <div class="ctl" id="ctl"></div>
  </section>
 <style>
@@ -1229,8 +1230,14 @@ function updBars(){const b=SC.bars();const key=b.map(x=>x.k+(x.tg!==undefined?'+
     r.querySelector('.bv').innerHTML=h?'?':bvT(x.f?x.f(x.v):nf(x.v));const tg=r.querySelector('.tg');if(tg)tg.style.left=clamp(x.tg/x.max*100,0,100)+'%';r.classList.toggle('over',!h&&x.v>x.max*1.0001)})}
 function renderDeps(){const el=$('deps');if(!SC.deps){if(el.innerHTML)el.innerHTML='';return}
   const h='<span class="dl">'+(P.t===1?'E<sub>к</sub>':'E<sub>п</sub>')+' неге тәуелді?</span>'+SC.deps.map(d=>{const s=depStat[d.id]||'';return'<span class="dep '+s+'">'+d.lab+': '+(s==='yes'?'әсер етеді':s==='no'?'әсер етпейді':'жылжытып көр')+'</span>'}).join('');if(el.innerHTML!==h)el.innerHTML=h}
+const RON={};
+function isFree(x){return x.indexOf('<div class="win"')===0||x.indexOf('<span class="note"')===0}
 function updRO(force){if(!SC)return;const now=performance.now();if(!force&&now-roAt<90)return;roAt=now;let L=[];try{L=SC.lines()}catch(e){console.error(e)}
-  const s=L.map(x=>x.indexOf('<div')===0?x:'<div class="eq">'+x+'</div>').join('');if(s!==roCache){$('ro').innerHTML=s;roCache=s}
+  const id=pid(P),eqs=L.filter(x=>!isFree(x)).length,all=!!ST.rev[id],n=all?eqs:Math.min(RON[id]||0,eqs);let k=0;
+  const vis=L.filter(x=>{if(isFree(x))return true;k++;return k<=n});
+  const s=vis.map(x=>x.indexOf('<div')===0?x:'<div class="eq">'+x+'</div>').join('');if(s!==roCache){$('ro').innerHTML=s;roCache=s}
+  const bh=n>=eqs?'':'<button class="btn pri" data-ro="1">'+(n===0?'Есептеуді кезеңмен ашу':'Келесі кезең')+'</button><button class="btn" data-ro="all">Бәрін ашу</button><span>'+n+' / '+eqs+' кезең</span>';
+  const rs=$('roStep');if(rs.innerHTML!==bh)rs.innerHTML=bh;
   try{updBars()}catch(e){console.error(e)}renderDeps()}
 function liveSync(){for(const v of SC.vars){if(!v.live)continue;const inp=$('v_'+v.id);if(!inp)continue;const r=rng(v);inp.value=r.val;setPct(inp);$('o_'+v.id).innerHTML=vtxt(v)}}
 function draw(){if(!SC||!G.W)return;const c=G.c;c.save();c.clearRect(0,0,G.W,G.H);try{SC.draw(G)}catch(e){console.error(e)}c.restore()}
@@ -1250,6 +1257,7 @@ function bind(){
   $('opts').addEventListener('click',e=>{const b=e.target.closest('.op');if(!b)return;const id=pid(P),L=b.getAttribute('data-L');let s=SEL[id];
     if(P.multi){s=s.indexOf(L)>=0?s.filter(x=>x!==L):s.concat(L)}else s=[L];SEL[id]=s;paintOpts('');$('fb').hidden=true;updChk()});
   $('chk').addEventListener('click',check);
+  $('roStep').addEventListener('click',e=>{const b=e.target.closest('[data-ro]');if(!b)return;const id=pid(P);RON[id]=b.getAttribute('data-ro')==='all'?99:(RON[id]||0)+1;updRO(true)});
   $('nextStep').addEventListener('click',()=>{const id=pid(P);STEPN[id]=Math.min(P.st.length,(STEPN[id]||0)+1);renderSteps();const li=$('steps').lastElementChild;if(li&&li.scrollIntoView){try{li.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}catch(e){}}});
   $('allSteps').addEventListener('click',()=>{STEPN[pid(P)]=P.st.length;renderSteps()});
   $('prev').addEventListener('click',()=>show(ST.cur-1));$('next').addEventListener('click',()=>show(ST.cur+1));
