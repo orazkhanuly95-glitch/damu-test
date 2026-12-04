@@ -179,6 +179,8 @@ select, input[type="text"] {
 .hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .count { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tour { margin-top: 6px; padding-top: 10px; border-top: 1px dashed #c9d2de; }
+.hint.small { font-size: 12.5px; }
+.hint a { color: var(--brand); }
 .vocab-list {
   list-style: none; margin: 10px 0; padding: 0; max-height: 300px; overflow: auto;
   border: 1px solid var(--line); border-radius: 10px; background: var(--card);
@@ -250,8 +252,11 @@ select, input[type="text"] {
   <div class="right">
     <!-- 1-режим: ым → мәтін/дауыс -->
     <section class="card panel" id="panel-sign" role="tabpanel" aria-labelledby="tab-sign">
-      <p class="callout" id="callout-sign" hidden>Бағдарлама әзірге бірде-бір ымды білмейді. Төмендегі «Ым үлгілерін жазу»
-        бөлімінде кемінде 2 фразаға 3–5 үлгіден жазыңыз — сонда тану басталады.</p>
+      <div class="callout" id="callout-sign" hidden>
+        <p style="margin:0 0 8px">Бағдарлама әзірге ымды білмейді. Дайын ымдарды қосыңыз (22 сөз) немесе төмендегі
+          «Ым үлгілерін жазу» бөлімінде кемінде 2 фразаға 3–5 үлгіден өзіңіз жазыңыз.</p>
+        <button class="btn primary" type="button" data-pack>Дайын ымдарды қосу (22 сөз)</button>
+      </div>
       <h2>Танылған ым</h2>
       <ol class="top3" id="top-sign" aria-live="polite"></ol>
       <div class="row">
@@ -383,6 +388,17 @@ select, input[type="text"] {
           <input id="add-input" type="text" placeholder="Жаңа фраза, мысалы: Сабақ" aria-label="Жаңа фраза">
           <button class="btn" type="submit">Қосу</button>
         </form>
+        <div class="pack">
+          <p class="hint" style="margin:10px 0 6px"><b>Дайын ымдар.</b> Орыс ым тілінің ашық «Slovo» жинағынан біздің сөздіктің
+            22 сөзінің ымы алынды: әр сөзге 8 түрлі адам. Қазақ ым тілімен көбі ұқсас, бірақ айырмасы болуы мүмкін — күмәнді
+            сөзді ресми «е-Ымдау» сөздігімен тексеріп, қажет болса өзіңіз қайта жазыңыз.</p>
+          <div class="actions" style="margin:6px 0">
+            <button class="btn primary" type="button" data-pack>Дайын ымдарды қосу (22 сөз)</button>
+          </div>
+          <p class="hint small">Дереккөз: <a href="https://github.com/ai-forever/slovo" target="_blank" rel="noopener">Slovo —
+            Russian Sign Language Dataset</a> (A. Kapitanov және т.б., SaluteDevices), BY-SA негізіндегі лицензия.
+            Видеолардан тек қол мен дене нүктелері алынған; видео жоқ.</p>
+        </div>
         <ul class="vocab-list" id="vocab-list"></ul>
         <div class="actions">
           <button class="btn" type="button" id="btn-export">Үлгілерді файлға сақтау</button>
@@ -663,7 +679,53 @@ const ELBOW_W = 0.5;
 const REST_HAND = [[0.6, 2.0], [-0.6, 2.0]];   // қол көрінбесе: төменде, денеге қатысты (сол, оң)
 const REST_ELBOW = [0.6, 1.2, -0.6, 1.2];
 
-function signFeatures(frames, aspect) {
+// Белгі алдында кадрларды бір түрге келтіреміз:
+//  • тынығып тұрған қол (иық сызығынан 1,25 иық енінен төмен) алынып тасталады: тізедегі не кадр шетіндегі қол
+//    бір адамда көрінеді, бірінде көрінбейді, ал ымға қатысы жоқ;
+//  • басым (көбірек қозғалатын) қол әрқашан «оң» болады: солақай адамның ымы да, айналы видео да бірдей танылады.
+function canonical(frames, aspect) {
+  const out = frames.map((f) => {
+    const p = f.pose;
+    if (!p || Math.min(p[P.L_SH * 3 + 2], p[P.R_SH * 3 + 2]) < 0.3) return f;
+    const shY = (p[P.L_SH * 3 + 1] + p[P.R_SH * 3 + 1]) / 2;
+    const shW = Math.hypot((p[P.L_SH * 3] - p[P.R_SH * 3]) * aspect, p[P.L_SH * 3 + 1] - p[P.R_SH * 3 + 1]);
+    const line = shY + REST_LINE * shW;
+    const keep = (h) => (h && h[1] < line ? h : null);
+    return { pose: p, lh: keep(f.lh), rh: keep(f.rh) };
+  });
+  const score = (key) => {
+    let e = 0;
+    let n = 0;
+    let prev = null;
+    for (const f of out) {
+      const h = f[key];
+      if (h) { n += 1; if (prev) e += Math.hypot((h[0] - prev[0]) * aspect, h[1] - prev[1]); }
+      prev = h;
+    }
+    return e + 0.01 * n;
+  };
+  return score('lh') > 1.1 * score('rh') ? out.map(mirrorFrame) : out;
+}
+
+function mirrorFrame(f) {
+  const flip = (h) => {
+    if (!h) return null;
+    const a = Float32Array.from(h);
+    for (let j = 0; j < a.length; j += 3) a[j] = 1 - a[j];
+    return a;
+  };
+  let pose = null;
+  if (f.pose) {
+    pose = flip(f.pose);
+    for (const [a, b] of [[P.L_EYE, P.R_EYE], [P.L_SH, P.R_SH], [P.L_EL, P.R_EL], [P.L_WR, P.R_WR]]) {
+      for (let c = 0; c < 3; c += 1) { const tmp = pose[a * 3 + c]; pose[a * 3 + c] = pose[b * 3 + c]; pose[b * 3 + c] = tmp; }
+    }
+  }
+  return { pose, lh: flip(f.rh), rh: flip(f.lh) };
+}
+
+function signFeatures(rawFrames, aspect) {
+  const frames = canonical(rawFrames, aspect);
   const T = frames.length;
   const hands = [fillGaps(frames.map((f) => f.lh)), fillGaps(frames.map((f) => f.rh))];
   const { cx, cy, w } = bodyFrame(frames.map((f) => f.pose), aspect);
@@ -943,13 +1005,16 @@ class TemplateMatcher {
   }
 
   // «Түсінбедім» шегі: бір фразаның үлгілері арасындағы ең жақын қашықтықтар медианасынан 2,5 есе.
-  calibrate() {
+  calibrate(maxPeers = 6) {
     const near = [];
     this.refs.forEach((ref, i) => {
       let best = Infinity;
-      this.refs.forEach((other, j) => {
-        if (j !== i && this.labels[j] === this.labels[i]) best = Math.min(best, dtw(ref, other, this.L, this.D, this.band));
-      });
+      let seen = 0;
+      for (let j = 0; j < this.refs.length && seen < maxPeers; j += 1) {
+        if (j === i || this.labels[j] !== this.labels[i]) continue;
+        seen += 1;
+        best = Math.min(best, dtw(ref, this.refs[j], this.L, this.D, this.band));
+      }
       if (Number.isFinite(best)) near.push(best);
     });
     return near.length ? 2.5 * median(near) : null;
@@ -1186,7 +1251,9 @@ class Engine {
 
   // Мәтін → ым: ұзындығы медианаға ең жақын ым үлгісі (әдетте ең «типтік» орындау).
   animation(label) {
-    const list = this.samples.filter((s) => s.kind === 'sign' && s.label === label);
+    const all = this.samples.filter((s) => s.kind === 'sign' && s.label === label);
+    const own = all.filter((s) => !s.source);
+    const list = own.length ? own : all;                  // өзіңіз жазған ым болса — сол көрсетіледі
     if (!list.length) return null;
     const med = median(list.map((s) => s.n));
     const s = list.reduce((a, b) => (Math.abs(b.n - med) < Math.abs(a.n - med) ? b : a));
@@ -2163,8 +2230,9 @@ function renderData() {
     const li = document.createElement('li');
     li.innerHTML = '<span class="name"></span><span class="n"></span><button class="btn small danger" type="button"></button>';
     const ns = sign[v.id] || 0, nl = lip[v.id] || 0;
+    const fromPack = engine.samples.filter((x) => x.label === v.id && x.source).length;
     $('.name', li).textContent = v.kk;
-    $('.n', li).textContent = `ым ${ns} · ерін ${nl}`;
+    $('.n', li).textContent = `ым ${ns}${fromPack ? ` (дайын ${fromPack})` : ''} · ерін ${nl}`;
     const btn = $('button', li);
     const custom = state.custom.some((c) => c.id === v.id);
     if (ns + nl) {
@@ -2186,6 +2254,8 @@ function renderData() {
 function encodeSample(s) {
   const out = { uid: s.uid, kind: s.kind, label: s.label, created: s.created, aspect: s.aspect, n: s.n, t: toB64(s.t) };
   for (const f of Object.keys(FIELDS[s.kind])) out[f] = toB64(s[f]);
+  if (s.source) out.source = s.source;
+  if (s.signer) out.signer = s.signer;
   return out;
 }
 
@@ -2200,6 +2270,8 @@ function decodeSample(o) {
     s[f] = fromB64(o[f], Int16Array);
     if (s[f].length !== s.n * dim) return null;
   }
+  if (typeof o.source === 'string' && o.source) s.source = o.source.slice(0, 40);
+  if (typeof o.signer === 'string' && o.signer) s.signer = o.signer.slice(0, 40);
   return s;
 }
 
@@ -2218,6 +2290,31 @@ function exportData() {
 async function importData(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch { toast('Файл оқылмады: JSON емес', 'bad'); return; }
+  await importObject(data);
+}
+
+// Дайын ымдар файлы сайтта бетпен қатар тұрады; бет компьютерден (file://) ашылса — сайттағы толық мекенжайдан алынады.
+const PACK_URLS = ['surdo_ai_slovo.json', 'https://orazkhanuly95-glitch.github.io/damu-test/surdo_ai_slovo.json'];
+
+async function loadPack() {
+  const buttons = $$('[data-pack]');
+  buttons.forEach((b) => { b.disabled = true; b.dataset.text = b.textContent; b.textContent = 'Жүктелуде…'; });
+  try {
+    let data = null;
+    for (const url of PACK_URLS) {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (res.ok) { data = await res.json(); break; }
+      } catch { /* келесі мекенжай */ }
+    }
+    if (!data) { toast('Дайын ымдар жүктелмеді: интернетті тексеріңіз', 'bad'); return; }
+    await importObject(data, 'Дайын ымдар қосылды');
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; b.textContent = b.dataset.text; });
+  }
+}
+
+async function importObject(data, title = 'Жүктелді') {
   if (data?.app !== 'surdo-ai' || !Array.isArray(data.samples)) { toast('Бұл Сурдо-AI үлгілер файлы емес', 'bad'); return; }
   for (const v of Array.isArray(data.vocab) ? data.vocab : []) {
     if (v && typeof v.id === 'string' && typeof v.kk === 'string' && v.kk.trim()) addCustom(v.id, v.kk.trim());
@@ -2244,7 +2341,10 @@ async function importData(file) {
   rebuildIndex();
   fillSelects();
   renderStatus();
-  toast(`Жүктелді: ${fresh.length} жаңа үлгі${bad ? `, ${bad} қате жазба өткізілді` : ''}`, fresh.length ? 'ok' : 'warn');
+  const words = new Set(fresh.map((x) => x.label)).size;
+  toast(fresh.length
+    ? `${title}: ${words} сөз, ${fresh.length} үлгі${bad ? ` (${bad} қате жазба өткізілді)` : ''}`
+    : 'Жаңа үлгі жоқ: бұлар бұрын қосылған', fresh.length ? 'ok' : 'warn');
 }
 
 async function wipeAll() {
@@ -2317,6 +2417,7 @@ function bindUI() {
     if (await addPhrase($('#add-input').value)) $('#add-input').value = '';
   });
   $('#btn-export').addEventListener('click', exportData);
+  $$('[data-pack]').forEach((b) => b.addEventListener('click', loadPack));
   $('#file-import').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -2392,7 +2493,7 @@ async function init() {
 }
 
 // Тексеру мен баптау үшін (әзірлеушінің консолі): window.surdo
-window.surdo = { engine, store, translate, signFeatures, lipFeatures, dtw, resample, TemplateMatcher, LipSegmenter, SignSegmenter };
+window.surdo = { engine, store, translate, signFeatures, lipFeatures, dtw, resample, TemplateMatcher, LipSegmenter, SignSegmenter, decodeSample, unpackFrames };
 init();
 </script>
 </body>
