@@ -92,6 +92,13 @@ kbd {
 .live-badge[data-state="hint"] { background: rgba(178, 94, 9, .9); }
 .live-badge[data-state="enroll"] { background: rgba(111, 66, 193, .92); }
 .live-badge[data-state="active"] { background: var(--rec); animation: pulse 1s ease-in-out infinite; }
+.prompt {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 92%; padding: 8px 18px;
+  border-radius: 14px; background: rgba(111, 66, 193, .92); color: #fff; text-align: center;
+  font-size: 28px; font-weight: 750; line-height: 1.2;
+}
+.prompt small { display: block; font-size: 14px; font-weight: 600; opacity: .92; }
+.prompt:empty { display: none; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #fps { margin-left: auto; }
@@ -171,6 +178,7 @@ select, input[type="text"] {
 .data summary { font-size: 15px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tour { margin-top: 6px; padding-top: 10px; border-top: 1px dashed #c9d2de; }
 .vocab-list {
   list-style: none; margin: 10px 0; padding: 0; max-height: 300px; overflow: auto;
   border: 1px solid var(--line); border-radius: 10px; background: var(--card);
@@ -227,6 +235,7 @@ select, input[type="text"] {
         <p class="hint">Бейне ешқайда жіберілмейді: бәрі осы браузердің ішінде өңделеді.</p>
       </div>
       <div class="live-badge" id="live-badge" data-state="off" aria-live="polite"></div>
+      <div class="prompt" id="prompt" aria-live="polite"></div>
     </div>
     <div class="toolbar">
       <button class="btn" id="btn-camera" type="button" aria-pressed="false"><span class="lbl">Камераны қосу</span> <kbd>K</kbd></button>
@@ -272,6 +281,19 @@ select, input[type="text"] {
         <div class="actions">
           <button class="btn rec" type="button" id="rec-sign" aria-pressed="false"><span class="lbl">● Үлгі жазу</span> <kbd>R</kbd></button>
           <button class="btn" type="button" id="undo-sign">Соңғысын өшіру</button>
+        </div>
+        <div class="tour">
+          <p class="hint" style="margin:0 0 6px">Кезекпен жазу: сөздіктің әр фразасы видеоның астында шығады, ымды көрсетілген рет
+            қайталасаңыз, келесі фразаға өзі өтеді. Үлгісі жеткілікті фразалар өткізіледі.</p>
+          <div class="row">
+            <button class="btn primary" type="button" id="tour-sign">▶ Бүкіл сөздікті кезекпен жазу</button>
+            <label class="inline">әр фразаға
+              <select id="target-sign"><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option></select> үлгі</label>
+          </div>
+          <div class="row" id="tour-sign-bar" hidden>
+            <span class="count" id="tour-sign-status"></span>
+            <button class="btn small" type="button" id="skip-sign">Өткізу <kbd>N</kbd></button>
+          </div>
         </div>
       </details>
     </section>
@@ -337,6 +359,19 @@ select, input[type="text"] {
           <button class="btn rec" type="button" id="rec-lip" aria-pressed="false"><span class="lbl">● Үлгі жазу</span> <kbd>R</kbd></button>
           <button class="btn" type="button" id="undo-lip">Соңғысын өшіру</button>
         </div>
+        <div class="tour">
+          <p class="hint" style="margin:0 0 6px">Кезекпен жазу: сөздіктің әр фразасы видеоның астында шығады, фразаны көрсетілген рет
+            қайталасаңыз, келесі фразаға өзі өтеді. Үлгісі жеткілікті фразалар өткізіледі.</p>
+          <div class="row">
+            <button class="btn primary" type="button" id="tour-lip">▶ Бүкіл сөздікті кезекпен жазу</button>
+            <label class="inline">әр фразаға
+              <select id="target-lip"><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option></select> үлгі</label>
+          </div>
+          <div class="row" id="tour-lip-bar" hidden>
+            <span class="count" id="tour-lip-status"></span>
+            <button class="btn small" type="button" id="skip-lip">Өткізу <kbd>N</kbd></button>
+          </div>
+        </div>
       </details>
     </section>
 
@@ -363,7 +398,7 @@ select, input[type="text"] {
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer class="foot">
-  Пернелер: <kbd>1</kbd>/<kbd>2</kbd> — режим, <kbd>K</kbd> — камера, <kbd>R</kbd> — үлгі жазу, <kbd>S</kbd> — дыбыстау,
+  Пернелер: <kbd>1</kbd>/<kbd>2</kbd> — режим, <kbd>K</kbd> — камера, <kbd>R</kbd> — үлгі жазу, <kbd>N</kbd> — келесі фраза, <kbd>S</kbd> — дыбыстау,
   <kbd>C</kbd> — тазалау, <kbd>Backspace</kbd> — соңғы сөз.
 </footer>
 <noscript><p class="callout" style="margin:16px">Бұл бет JavaScript-сіз жұмыс істемейді.</p></noscript>
@@ -1824,6 +1859,7 @@ function showSigns(text) {
 // ---------------------------------------------------------------- режим
 function setMode(mode) {
   if (mode === state.mode) return;
+  stopTour(true);
   if (state.enrolling) setEnroll(state.enrolling, false);
   state.mode = mode;
   document.body.dataset.mode = mode;
@@ -1868,6 +1904,7 @@ async function startCamera() {
 }
 
 function stopCamera() {
+  stopTour(true);
   if (state.enrolling) setEnroll(state.enrolling, false);
   vision.stop();
   state.camera = false;
@@ -1933,6 +1970,101 @@ function renderEnroll(kind) {
   select.disabled = on;
 }
 
+// Бүкіл сөздікті кезекпен жазу: фраза видеоның астында шығады, үлгі жеткілікті болса — келесі фраза.
+const tour = { kind: null, queue: [], target: 3, total: 0 };
+
+function renderPrompt() {
+  const el = $('#prompt');
+  const kind = state.enrolling;
+  const label = engine.enroll?.label;
+  if (!kind || !label || !state.camera) { el.replaceChildren(); return; }
+  const n = engine.stats(kind).counts[label] || 0;
+  const note = tour.kind === kind
+    ? `${Math.min(n, tour.target)} / ${tour.target} үлгі · сөздік: ${tour.total - tour.queue.length + 1} / ${tour.total}`
+    : `${n} үлгі жазылды`;
+  el.replaceChildren(document.createTextNode(nameOf(label)), Object.assign(document.createElement('small'), { textContent: note }));
+}
+
+function renderTour(kind) {
+  const on = tour.kind === kind;
+  const btn = $(`#tour-${kind}`);
+  btn.textContent = on ? '■ Кезекті тоқтату' : '▶ Бүкіл сөздікті кезекпен жазу';
+  btn.classList.toggle('primary', !on);
+  $(`#tour-${kind}-bar`).hidden = !on;
+  $(`#target-${kind}`).disabled = on;
+  if (on && tour.queue.length) {
+    $(`#tour-${kind}-status`).textContent = `${tour.total - tour.queue.length + 1} / ${tour.total}: «${nameOf(tour.queue[0])}»`;
+  }
+}
+
+function startTour(kind) {
+  if (!state.camera) { toast('Алдымен камераны қосыңыз', 'warn'); return; }
+  if (state.enrolling) setEnroll(state.enrolling, false);
+  const target = Number($(`#target-${kind}`).value);
+  const counts = engine.stats(kind).counts;
+  const queue = state.vocab
+    .filter((v) => (kind === 'sign' || v.id !== BACKGROUND) && (counts[v.id] || 0) < target)
+    .map((v) => v.id);
+  if (!queue.length) { toast(`Барлық фразада ${target} үлгіден бар`, 'ok'); return; }
+  Object.assign(tour, { kind, queue, target, total: queue.length });
+  toast(kind === 'sign'
+    ? 'Видеоның астындағы фразаны көрсетіңіз; әр ымнан кейін қолды төмен түсіріңіз'
+    : 'Видеоның астындағы фразаны айтыңыз; арасында ауызды жауып үзіліс жасаңыз', 'ok');
+  tourStep(kind);
+}
+
+function tourStep(kind) {
+  if (tour.kind !== kind) return;
+  const label = tour.queue[0];
+  if (!label) { finishTour(kind); return; }
+  $(`#label-${kind}`).value = label;
+  engine.startEnroll(kind, label);
+  state.enrolling = kind;
+  state.active = false;
+  renderEnroll(kind);
+  renderTour(kind);
+  renderPrompt();
+  renderBadge();
+}
+
+function skipTour() {
+  if (!tour.kind) return;
+  tour.queue.shift();
+  tourStep(tour.kind);
+}
+
+function stopTour(silent = false) {
+  const kind = tour.kind;
+  if (!kind) return;
+  tour.kind = null;
+  setEnroll(kind, false);
+  renderTour(kind);
+  if (!silent) toast('Кезекпен жазу тоқтатылды');
+}
+
+function finishTour(kind) {
+  tour.kind = null;
+  setEnroll(kind, false);
+  renderTour(kind);
+  $('#data').open = true;
+  toast(`Сөздік жазылды: ${tour.total} фраза. Енді «Сөздік және деректер» → «Үлгілерді файлға сақтау»`, 'ok');
+}
+
+// Үлгі сақталғанда қысқа дыбыс: жазып жатқан адам экранға қарамай-ақ біледі.
+let audioCtx = null;
+function beep() {
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+  } catch { /* дыбыссыз жалғастырамыз */ }
+}
+
 function setEnroll(kind, on) {
   if (on) {
     if (!state.camera) { toast('Алдымен камераны қосыңыз', 'warn'); return; }
@@ -1947,13 +2079,26 @@ function setEnroll(kind, on) {
   }
   state.active = false;
   renderEnroll(kind);
+  renderPrompt();
   renderBadge();
 }
 
 function onEnrolled(msg) {
   renderStatus();
   const name = nameOf(msg.label);
-  toast(msg.undone ? `Өшірілді: «${name}» (${msg.count} үлгі қалды)` : `Үлгі сақталды: «${name}» — ${msg.count}`, 'ok');
+  if (msg.undone) {
+    toast(`Өшірілді: «${name}» (${msg.count} үлгі қалды)`, 'ok');
+  } else {
+    beep();
+    if (tour.kind === msg.kind && msg.label === tour.queue[0] && msg.count >= tour.target) {
+      toast(`«${name}» дайын (${msg.count} үлгі) — келесі фраза`, 'ok');
+      tour.queue.shift();
+      tourStep(msg.kind);
+    } else {
+      toast(`Үлгі сақталды: «${name}» — ${msg.count}`, 'ok');
+    }
+  }
+  renderPrompt();
 }
 
 async function undo(kind) {
@@ -2161,9 +2306,11 @@ function bindUI() {
     if (text) showSigns(text);
   });
   for (const kind of ['sign', 'lip']) {
-    $(`#rec-${kind}`).addEventListener('click', () => setEnroll(kind, state.enrolling !== kind));
+    $(`#rec-${kind}`).addEventListener('click', () => (tour.kind === kind ? stopTour() : setEnroll(kind, state.enrolling !== kind)));
     $(`#undo-${kind}`).addEventListener('click', () => undo(kind));
     $(`#label-${kind}`).addEventListener('change', () => renderEnroll(kind));
+    $(`#tour-${kind}`).addEventListener('click', () => (tour.kind === kind ? stopTour() : startTour(kind)));
+    $(`#skip-${kind}`).addEventListener('click', skipTour);
   }
   $('#add-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2190,7 +2337,11 @@ function bindUI() {
       Digit1: () => setMode('sign'),
       Digit2: () => setMode('speaker'),
       KeyK: toggleCamera,
-      KeyR: () => { const kind = kindOf(state.mode); setEnroll(kind, state.enrolling !== kind); },
+      KeyR: () => {
+        const kind = kindOf(state.mode);
+        if (tour.kind) stopTour(); else setEnroll(kind, state.enrolling !== kind);
+      },
+      KeyN: skipTour,
       KeyS: () => act('speak', state.mode),
       KeyC: () => act('clear', state.mode),
       Backspace: () => act('pop', state.mode),
