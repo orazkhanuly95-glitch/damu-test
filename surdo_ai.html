@@ -1,0 +1,2248 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f6feb">
+<title>Сурдо-AI — сурдоаудармашы</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%231f6feb%27/%3E%3C/svg%3E">
+<!--
+  Сурдо-AI — бір файлдағы нұсқа. Python, сервер, орнату керек емес: файлды Chrome не Edge браузерінде ашыңыз.
+  Камера бейнесі ешқайда жіберілмейді. MediaPipe кітапханасы мен модельдері алғаш ашқанда интернеттен жүктеледі.
+  Тану оқытусыз жұмыс істейді: әр фразаның 3–5 үлгісін осы бетте жазасыз, жаңа қимыл ең жақын үлгімен
+  DTW (динамикалық уақыт иілімі) арқылы салыстырылады. Үлгілер осы браузерде (IndexedDB) сақталады.
+-->
+<style>
+:root {
+  --bg: #f3f5f8; --card: #ffffff; --ink: #141a22; --muted: #5b6573; --line: #e1e6ed; --soft: #f7f9fc;
+  --brand: #1f6feb; --ok: #1a7f37; --warn: #b25e09; --bad: #cf222e; --rec: #e5484d; --enroll: #6f42c1;
+  --video-bg: #0e1319; --radius: 14px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 6px rgba(16, 24, 40, .06);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+h2 { font-size: 15px; font-weight: 650; color: var(--muted); margin: 18px 0 8px; letter-spacing: .01em; }
+h2:first-child, .callout + h2 { margin-top: 2px; }
+kbd {
+  font: 600 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--soft); color: var(--muted); margin-left: 4px;
+}
+.muted { color: var(--muted); font-weight: 400; }
+[hidden] { display: none !important; }
+
+/* жоғарғы жолақ */
+.topbar {
+  position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 750; font-size: 19px; }
+.logo { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--brand) 0 50%, #79a6f6 0); }
+.modes { display: flex; gap: 4px; padding: 4px; background: #eceff4; border-radius: 12px; }
+.modes button {
+  border: 0; background: transparent; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--muted);
+}
+.modes button[aria-selected="true"] { background: var(--card); color: var(--brand); box-shadow: var(--shadow); }
+.modes button kbd { background: transparent; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px;
+  background: var(--soft); border: 1px solid var(--line); color: var(--ink); white-space: nowrap;
+}
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa4b2; }
+.pill[data-state="ok"]::before { background: var(--ok); }
+.pill[data-state="warn"]::before { background: #d4a72c; }
+.pill[data-state="bad"]::before { background: var(--bad); }
+.pill[data-state="wait"]::before { animation: pulse 1.2s ease-in-out infinite; }
+
+/* орналасу: сол жақта камера (тұрақты), оң жақта нәтиже */
+.layout {
+  flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px;
+  display: grid; gap: 16px; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); align-items: start;
+}
+.right { display: grid; gap: 16px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+.stage { position: sticky; top: 72px; }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .right { gap: 10px; }
+  .pills { margin-left: 0; }
+  .stage { position: static; }
+}
+
+/* камера */
+.video-wrap { position: relative; aspect-ratio: 16 / 9; max-height: 70vh; background: var(--video-bg); border-radius: 10px; overflow: hidden; }
+.video-wrap video, .video-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.video-wrap.mirror video, .video-wrap.mirror canvas { transform: scaleX(-1); }
+.placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 20px; text-align: center; color: #c9d3df;
+}
+.placeholder .hint { color: #8d99a8; max-width: 420px; }
+.ph-title { font-size: 20px; font-weight: 650; margin: 0; color: #e6edf5; }
+.live-badge {
+  position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 999px;
+  font-size: 15px; font-weight: 650; color: #fff; background: rgba(20, 26, 34, .72);
+}
+.live-badge[data-state="off"] { display: none; }
+.live-badge[data-state="ready"] { background: rgba(26, 127, 55, .86); }
+.live-badge[data-state="hint"] { background: rgba(178, 94, 9, .9); }
+.live-badge[data-state="enroll"] { background: rgba(111, 66, 193, .92); }
+.live-badge[data-state="active"] { background: var(--rec); animation: pulse 1s ease-in-out infinite; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+#fps { margin-left: auto; }
+
+/* батырмалар және өрістер */
+.btn {
+  font: inherit; font-size: 15px; font-weight: 600; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--soft); border-color: #cdd5df; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn.primary:hover { background: #1a5fd0; }
+.btn.big { font-size: 17px; padding: 12px 22px; }
+.btn.ghost { background: transparent; color: var(--muted); }
+.btn.small { font-size: 13px; padding: 4px 9px; border-radius: 8px; }
+.btn.danger { color: var(--bad); border-color: #efc6ca; }
+.btn.danger[data-armed] { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.rec[aria-pressed="true"], #btn-camera[aria-pressed="true"] { background: var(--rec); border-color: var(--rec); color: #fff; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .6; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, .file-btn:focus-within {
+  outline: 3px solid #79a6f6; outline-offset: 2px;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.actions .btn { padding: 8px 11px; }
+.check, .inline { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); cursor: pointer; }
+select, input[type="text"] {
+  font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink); min-width: 0;
+}
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; font-size: 14px; }
+.row input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--brand); }
+.row output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* нәтиже */
+.callout {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  background: #fff8e6; border: 1px solid #f1d9a6; color: #5f4208;
+}
+.top3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.top3 li { display: grid; grid-template-columns: minmax(0, 1fr) 38% 48px; align-items: center; gap: 10px; }
+.top3 .name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top3 li:first-child .name { font-size: 22px; font-weight: 700; }
+.top3 .bar { height: 10px; border-radius: 99px; background: #edf1f6; overflow: hidden; }
+.top3 .bar span { display: block; height: 100%; width: 0; background: #9fb3cc; border-radius: inherit; transition: width .25s; }
+.top3 li:first-child .bar span { background: var(--brand); }
+.top3 .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.top3.rejected li:first-child .name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.top3.rejected li:first-child .bar span { background: #d0d7e0; }
+.top3 .empty { color: var(--muted); font-size: 14px; display: block; }
+.transcript {
+  min-height: 108px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft);
+  font-size: 28px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere;
+}
+.transcript:empty::before { content: attr(data-empty); color: var(--muted); font-size: 16px; font-weight: 400; }
+.transcript .word { display: inline-block; border-radius: 6px; }
+.transcript .word.new { animation: flash 1.2s ease-out; }
+.interim { min-height: 20px; color: var(--muted); font-style: italic; margin-top: 6px; }
+
+/* ым көрсету */
+.signer { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #eef2f7; }
+.signer canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.signer-caption {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 92%;
+  padding: 6px 14px; border-radius: 999px; background: rgba(20, 26, 34, .78); color: #fff;
+  font-size: 18px; font-weight: 650; text-align: center;
+}
+.signer-caption:empty { display: none; }
+.t2s { display: flex; gap: 8px; margin-top: 4px; }
+.t2s input { flex: 1; }
+
+/* үлгі жазу және деректер */
+.enroll { margin-top: 16px; border: 1px dashed #c9d2de; border-radius: 12px; padding: 10px 12px; background: var(--soft); }
+.enroll summary, .data summary { cursor: pointer; font-weight: 650; }
+.data summary { font-size: 15px; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vocab-list {
+  list-style: none; margin: 10px 0; padding: 0; max-height: 300px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+}
+.vocab-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+  min-height: 40px; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.vocab-list li:last-child { border-bottom: 0; }
+.vocab-list .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vocab-list .n { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* хабар */
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  max-width: min(92vw, 560px); padding: 10px 16px; border-radius: 12px; color: #fff; background: #1f2630;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: 15px; transition: opacity .2s, transform .2s; z-index: 20;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast[data-kind="warn"] { background: #8a4a06; }
+.toast[data-kind="bad"] { background: #a40e26; }
+.toast[data-kind="ok"] { background: #116329; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 16px 18px; }
+@media (hover: none) { kbd, .foot { display: none; } }
+@keyframes pulse { 50% { opacity: .55; } }
+@keyframes flash { from { background: #fff3b0; } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-mode="sign">
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>Сурдо-AI</div>
+  <nav class="modes" role="tablist" aria-label="Режим">
+    <button role="tab" id="tab-sign" data-mode="sign" aria-selected="true" aria-controls="panel-sign">Ым → Мәтін <kbd>1</kbd></button>
+    <button role="tab" id="tab-speaker" data-mode="speaker" aria-selected="false" aria-controls="panel-speaker">Сөйлеуші → Ым <kbd>2</kbd></button>
+  </nav>
+  <div class="pills" aria-label="Күй">
+    <span class="pill" id="st-vision" data-state="wait">Нүкте табу</span>
+    <span class="pill" id="st-model" data-state="wait">Үлгілер</span>
+    <span class="pill" id="st-voice" data-state="wait">Дауыс</span>
+    <span class="pill" id="st-store" data-state="wait">Сақтау</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Камера: екі режимге ортақ -->
+  <section class="card stage" aria-label="Камера">
+    <div class="video-wrap mirror" id="video-wrap">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div class="placeholder" id="placeholder">
+        <p class="ph-title">Камера өшірулі</p>
+        <button class="btn primary big" id="btn-camera-big" type="button">Камераны қосу</button>
+        <p class="hint">Бейне ешқайда жіберілмейді: бәрі осы браузердің ішінде өңделеді.</p>
+      </div>
+      <div class="live-badge" id="live-badge" data-state="off" aria-live="polite"></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btn-camera" type="button" aria-pressed="false"><span class="lbl">Камераны қосу</span> <kbd>K</kbd></button>
+      <select id="camera-select" aria-label="Камераны таңдау" hidden></select>
+      <label class="check"><input type="checkbox" id="chk-overlay" checked> Нүктелер</label>
+      <label class="check"><input type="checkbox" id="chk-mirror" checked> Айна</label>
+      <span class="meta" id="det-info"></span>
+      <span class="meta" id="fps"></span>
+    </div>
+  </section>
+
+  <div class="right">
+    <!-- 1-режим: ым → мәтін/дауыс -->
+    <section class="card panel" id="panel-sign" role="tabpanel" aria-labelledby="tab-sign">
+      <p class="callout" id="callout-sign" hidden>Бағдарлама әзірге бірде-бір ымды білмейді. Төмендегі «Ым үлгілерін жазу»
+        бөлімінде кемінде 2 фразаға 3–5 үлгіден жазыңыз — сонда тану басталады.</p>
+      <h2>Танылған ым</h2>
+      <ol class="top3" id="top-sign" aria-live="polite"></ol>
+      <div class="row">
+        <label for="thr-sign">Сенімділік шегі</label>
+        <input type="range" id="thr-sign" min="0.3" max="0.95" step="0.05" value="0.6">
+        <output id="thr-sign-out" for="thr-sign">60%</output>
+      </div>
+      <h2>Мәтін</h2>
+      <div class="transcript" id="text-sign" aria-live="polite" data-empty="Ымды көрсетіңіз: қол төменде → ым → қол төменде"></div>
+      <div class="actions">
+        <button class="btn primary" type="button" data-act="speak" data-target="sign">Дыбыстау <kbd>S</kbd></button>
+        <button class="btn" type="button" data-act="copy" data-target="sign">Көшіру</button>
+        <button class="btn" type="button" data-act="pop" data-target="sign">Соңғы сөзді өшіру</button>
+        <button class="btn ghost" type="button" data-act="clear" data-target="sign">Тазалау <kbd>C</kbd></button>
+      </div>
+      <label class="check"><input type="checkbox" id="auto-speak"> Танылған әр сөзді бірден дыбыстау</label>
+      <details class="enroll" id="enroll-sign">
+        <summary>Ым үлгілерін жазу <span class="muted" id="sum-sign"></span></summary>
+        <p class="hint">Фразаны таңдап, «Үлгі жазу» басыңыз да, ымды 3–5 рет көрсетіңіз; әр ымнан кейін қолды төмен түсіріңіз.
+          Әр көрсетілім бір үлгі болып сақталады. Жазылған ым «Сөйлеуші → Ым» режимінде қаңқа анимациясы болып та көрсетіледі.
+          «Фон» — ым емес қимылдар (қол сермеу, бетті сипау): оны да жазсаңыз, жалған сөз азаяды.</p>
+        <div class="row">
+          <label for="label-sign">Фраза</label>
+          <select id="label-sign"></select>
+          <span class="count" id="count-sign">0 үлгі</span>
+        </div>
+        <div class="actions">
+          <button class="btn rec" type="button" id="rec-sign" aria-pressed="false"><span class="lbl">● Үлгі жазу</span> <kbd>R</kbd></button>
+          <button class="btn" type="button" id="undo-sign">Соңғысын өшіру</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2-режим: сөйлеуші → мәтін және ым -->
+    <section class="card panel" id="panel-speaker" role="tabpanel" aria-labelledby="tab-speaker" hidden>
+      <p class="callout" id="callout-lip" hidden>Ерін оқу үшін төмендегі «Ерін үлгілерін жазу» бөлімінде кемінде 2 фразаға
+        3–5 үлгіден жазыңыз. Мәтінді қолмен жазып, «Ымға аудару» басуға қазір де болады.</p>
+      <h2>Ерін бойынша танылды</h2>
+      <ol class="top3" id="top-speaker" aria-live="polite"></ol>
+      <div class="row">
+        <label for="thr-speaker">Сенімділік шегі</label>
+        <input type="range" id="thr-speaker" min="0.3" max="0.95" step="0.05" value="0.6">
+        <output id="thr-speaker-out" for="thr-speaker">60%</output>
+      </div>
+      <h2>Мәтін</h2>
+      <div class="transcript" id="text-speaker" aria-live="polite" data-empty="Сөйлеуші камераға қарап, фразаны анық айтсын"></div>
+      <div class="interim" id="asr-interim" aria-live="polite"></div>
+      <div class="actions">
+        <button class="btn" type="button" data-act="speak" data-target="speaker">Дыбыстау <kbd>S</kbd></button>
+        <button class="btn" type="button" data-act="copy" data-target="speaker">Көшіру</button>
+        <button class="btn" type="button" data-act="pop" data-target="speaker">Соңғы сөзді өшіру</button>
+        <button class="btn ghost" type="button" data-act="clear" data-target="speaker">Тазалау <kbd>C</kbd></button>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="asr-toggle"> Дауысты да тыңдау</label>
+        <select id="asr-lang" aria-label="Сөйлеу тілі">
+          <option value="kk-KZ">қазақша</option>
+          <option value="ru-RU">орысша</option>
+        </select>
+        <span class="hint">Chrome, интернет керек</span>
+      </div>
+      <h2>Ым тілінде</h2>
+      <div class="signer">
+        <canvas id="avatar" width="640" height="480" aria-label="Ым көрсету аймағы"></canvas>
+        <div class="signer-caption" id="signer-caption" aria-live="polite"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="btn-replay">Қайта көрсету</button>
+        <label class="inline">Жылдамдық
+          <select id="speed">
+            <option value="0.5">0,5×</option>
+            <option value="0.75">0,75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1,25×</option>
+          </select>
+        </label>
+      </div>
+      <form class="t2s" id="t2s-form">
+        <input id="t2s-input" type="text" placeholder="Мәтін жазыңыз: Сәлем, рақмет" aria-label="Ымға аударылатын мәтін">
+        <button class="btn primary" type="submit">Ымға аудару</button>
+      </form>
+      <details class="enroll" id="enroll-lip">
+        <summary>Ерін үлгілерін жазу <span class="muted" id="sum-lip"></span></summary>
+        <p class="hint">Фразаны таңдап, «Үлгі жазу» басыңыз да, оны 3–5 рет айтыңыз; арасында ауызды жауып 1 секунд үнсіз тұрыңыз.
+          Әр айтылым бір үлгі болып сақталады. Үлгілер адамға байланысты: әр сөйлеушіге өз үлгісін жазған дұрыс.</p>
+        <div class="row">
+          <label for="label-lip">Фраза</label>
+          <select id="label-lip"></select>
+          <span class="count" id="count-lip">0 үлгі</span>
+        </div>
+        <div class="actions">
+          <button class="btn rec" type="button" id="rec-lip" aria-pressed="false"><span class="lbl">● Үлгі жазу</span> <kbd>R</kbd></button>
+          <button class="btn" type="button" id="undo-lip">Соңғысын өшіру</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- Сөздік және үлгілерді сақтау -->
+    <section class="card">
+      <details class="data" id="data">
+        <summary>Сөздік және деректер <span class="muted" id="sum-data"></span></summary>
+        <form class="t2s" id="add-form" style="margin-top:10px">
+          <input id="add-input" type="text" placeholder="Жаңа фраза, мысалы: Сабақ" aria-label="Жаңа фраза">
+          <button class="btn" type="submit">Қосу</button>
+        </form>
+        <ul class="vocab-list" id="vocab-list"></ul>
+        <div class="actions">
+          <button class="btn" type="button" id="btn-export">Үлгілерді файлға сақтау</button>
+          <label class="btn file-btn">Файлдан жүктеу<input type="file" id="file-import" accept=".json,application/json"></label>
+          <button class="btn danger" type="button" id="btn-wipe">Барлық үлгіні өшіру</button>
+        </div>
+        <p class="hint">Үлгілер осы браузерде сақталады. Басқа компьютерге не телефонға көшіру үшін файлға сақтап,
+          сол жерде «Файлдан жүктеу» басыңыз.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="foot">
+  Пернелер: <kbd>1</kbd>/<kbd>2</kbd> — режим, <kbd>K</kbd> — камера, <kbd>R</kbd> — үлгі жазу, <kbd>S</kbd> — дыбыстау,
+  <kbd>C</kbd> — тазалау, <kbd>Backspace</kbd> — соңғы сөз.
+</footer>
+<noscript><p class="callout" style="margin:16px">Бұл бет JavaScript-сіз жұмыс істемейді.</p></noscript>
+
+<script type="module">
+// =====================================================================================================
+// 1. Баптаулар
+// =====================================================================================================
+const MP_VERSION = '1.3.0';
+const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+const GCS = 'https://storage.googleapis.com/mediapipe-models';
+const MODEL_URLS = {
+  hand: `${GCS}/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task`,
+  pose: `${GCS}/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task`,
+  face: `${GCS}/face_landmarker/face_landmarker/float16/latest/face_landmarker.task`,
+};
+
+// Дененің 9 нүктесі (MediaPipe Pose нөмірлері): мұрын, сол көз, оң көз, иықтар, шынтақтар, білектер.
+const POSE_IDX = [0, 2, 5, 11, 12, 13, 14, 15, 16];
+const P = { NOSE: 0, L_EYE: 1, R_EYE: 2, L_SH: 3, R_SH: 4, L_EL: 5, R_EL: 6, L_WR: 7, R_WR: 8 };   // POSE_IDX ішіндегі орны
+// Ерін: сыртқы (20) және ішкі (20) контур; көз бұрыштары — ауыз ашылғанда қозғалмайтын тірек нүктелер.
+const LIPS_OUTER = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
+const LIPS_INNER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
+const LIP_IDX = [...LIPS_OUTER, ...LIPS_INNER];
+const EYE_IDX = [33, 133, 362, 263];
+const BLENDSHAPES = [
+  'jawOpen', 'jawForward', 'mouthClose', 'mouthFunnel', 'mouthPucker', 'mouthLeft', 'mouthRight',
+  'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower', 'mouthShrugUpper', 'mouthPressLeft',
+  'mouthPressRight', 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthUpperUpLeft', 'mouthUpperUpRight',
+  'mouthSmileLeft', 'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight',
+];
+const BACKGROUND = '_fon';
+const DEFAULT_VOCAB = [
+  ['salem', 'Сәлем', 'Привет'], ['rakhmet', 'Рақмет', 'Спасибо'], ['iya', 'Иә', 'Да'], ['zhoq', 'Жоқ', 'Нет'],
+  ['komek', 'Көмек', 'Помощь'], ['su', 'Су', 'Вода'], ['tamaq', 'Тамақ', 'Еда'], ['dariger', 'Дәрігер', 'Врач'],
+  ['auyrady', 'Ауырады', 'Болит'], ['qaida', 'Қайда?', 'Где?'], ['qashan', 'Қашан?', 'Когда?'], ['kim', 'Кім?', 'Кто?'],
+  ['ne', 'Не?', 'Что?'], ['men', 'Мен', 'Я'], ['sen', 'Сен', 'Ты'], ['zhaqsy', 'Жақсы', 'Хорошо'],
+  ['zhaman', 'Жаман', 'Плохо'], ['kute_turynyz', 'Күте тұрыңыз', 'Подождите'], ['tusinbedim', 'Түсінбедім', 'Не понял'],
+  ['qaitalanyzshy', 'Қайталаңызшы', 'Повторите'], ['aty', 'Аты', 'Имя'], ['mektep', 'Мектеп', 'Школа'],
+  ['uy', 'Үй', 'Дом'], ['ana', 'Ана', 'Мама'], ['ake', 'Әке', 'Папа'], ['dos', 'Дос', 'Друг'],
+  ['keshiriniz', 'Кешіріңіз', 'Извините'], ['sau_bol', 'Сау бол', 'До свидания'], ['bilmeimin', 'Білмеймін', 'Не знаю'],
+  ['oqu', 'Оқу', 'Учёба'], [BACKGROUND, 'Фон (ым емес қимыл)', 'Фон'],
+].map(([id, kk, ru]) => ({ id, kk, ru }));
+
+// =====================================================================================================
+// 2. Көмекші функциялар
+// =====================================================================================================
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const pct = (p) => `${Math.round((p || 0) * 100)}%`;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const mean = (values) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+
+function median(values) {                       // numpy.median сияқты: жұп болса — ортаңғы екеуінің орташасы
+  const s = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!s.length) return NaN;
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// Үлгілер ықшам сақталады: координат × 10 000 → Int16 (жоқ нүкте = −32768).
+const Q = 1e4;
+const NONE = -32768;
+function packFrames(list, dim) {
+  const out = new Int16Array(list.length * dim);
+  list.forEach((a, i) => {
+    for (let k = 0; k < dim; k += 1) {
+      const v = a ? a[k] : NaN;
+      out[i * dim + k] = Number.isFinite(v) ? Math.max(-32767, Math.min(32767, Math.round(v * Q))) : NONE;
+    }
+  });
+  return out;
+}
+function unpackFrames(packed, n, dim) {
+  const frames = [];
+  for (let i = 0; i < n; i += 1) {
+    if (packed[i * dim] === NONE) { frames.push(null); continue; }
+    const a = new Float32Array(dim);
+    for (let k = 0; k < dim; k += 1) { const q = packed[i * dim + k]; a[k] = q === NONE ? NaN : q / Q; }
+    frames.push(a);
+  }
+  return frames;
+}
+function toB64(typed) {
+  const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function fromB64(b64, Type) {
+  const s = atob(String(b64 || ''));
+  const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i += 1) bytes[i] = s.charCodeAt(i);
+  if (bytes.length % Type.BYTES_PER_ELEMENT) throw new Error('ұзындығы сәйкес емес');
+  return new Type(bytes.buffer);
+}
+
+// =====================================================================================================
+// 3. Сақтау: IndexedDB (болмаса — тек жадта, бет жабылғанда өшеді)
+// =====================================================================================================
+class Store {
+  constructor() { this.db = null; this.persistent = false; this.mem = { samples: new Map(), meta: new Map() }; }
+
+  async open() {
+    try {
+      this.db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open('surdo-ai', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('samples')) db.createObjectStore('samples', { keyPath: 'uid' });
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('IndexedDB бос емес'));
+      });
+      this.persistent = true;
+      navigator.storage?.persist?.().catch(() => {});          // браузер үлгілерді өздігінен өшірмесін
+    } catch (err) {
+      console.warn('IndexedDB ашылмады, үлгілер тек жадта сақталады', err);
+      this.persistent = false;
+    }
+    return this.persistent;
+  }
+
+  run(name, mode, fn) {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(name, mode);
+      const req = fn(tx.objectStore(name));
+      tx.oncomplete = () => resolve(req?.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  async all() {
+    return this.persistent ? this.run('samples', 'readonly', (s) => s.getAll()) : [...this.mem.samples.values()];
+  }
+
+  async putMany(samples) {
+    if (!this.persistent) { samples.forEach((s) => this.mem.samples.set(s.uid, s)); return; }
+    await this.run('samples', 'readwrite', (s) => { samples.forEach((x) => s.put(x)); return null; });
+  }
+
+  async remove(uids) {
+    if (!this.persistent) { uids.forEach((u) => this.mem.samples.delete(u)); return; }
+    await this.run('samples', 'readwrite', (s) => { uids.forEach((u) => s.delete(u)); return null; });
+  }
+
+  async getMeta(key) {
+    return this.persistent ? this.run('meta', 'readonly', (s) => s.get(key)) : this.mem.meta.get(key);
+  }
+
+  async setMeta(key, value) {
+    if (!this.persistent) { this.mem.meta.set(key, value); return; }
+    await this.run('meta', 'readwrite', (s) => s.put(value, key));
+  }
+}
+
+// =====================================================================================================
+// 4. Белгілер
+// =====================================================================================================
+// --- 4.1. Ым: MediaPipe нәтижесінен бір кадр {pose: 9×(x,y,көріну), lh/rh: 21×(x,y,z) немесе null}
+function signFrame(handsRes, poseRes) {
+  const pl = poseRes?.landmarks?.[0];
+  let pose = null;
+  if (pl) {
+    pose = new Float32Array(27);
+    POSE_IDX.forEach((idx, k) => { const p = pl[idx]; pose[k * 3] = p.x; pose[k * 3 + 1] = p.y; pose[k * 3 + 2] = p.visibility ?? 0; });
+  }
+  const hands = (handsRes?.landmarks || []).slice(0, 2).map((lm) => {
+    const a = new Float32Array(63);
+    lm.forEach((p, j) => { a[j * 3] = p.x; a[j * 3 + 1] = p.y; a[j * 3 + 2] = p.z; });
+    return a;
+  });
+  const labels = (handsRes?.handedness || []).map((h) => h?.[0]?.categoryName || '');
+  return { pose, ...assignHands(hands, labels, pl) };
+}
+
+// Табылған қолдарды адамның сол/оң қолына бөлу: дене көрінсе — қай білекке жақын, солай (айнаға тәуелсіз).
+function assignHands(hands, labels, pl) {
+  let lh = null;
+  let rh = null;
+  if (!hands.length) return { lh, rh };
+  if (pl) {
+    const wl = pl[15];
+    const wr = pl[16];
+    const dist = (h, w) => Math.hypot(h[0] - w.x, h[1] - w.y);
+    if (hands.length === 1) {
+      if (dist(hands[0], wl) <= dist(hands[0], wr)) lh = hands[0]; else rh = hands[0];
+    } else {
+      const [a, b] = hands;
+      if (dist(a, wl) + dist(b, wr) <= dist(a, wr) + dist(b, wl)) { lh = a; rh = b; } else { lh = b; rh = a; }
+    }
+    return { lh, rh };
+  }
+  hands.forEach((h, i) => { if (labels[i] === 'Left') lh = h; else rh = h; });
+  return { lh, rh };
+}
+
+// Кадр «белсенді»: қол көрінеді және білек иық сызығынан 1,25 иық енінен жоғары.
+const REST_LINE = 1.25;
+function isActive(f, aspect) {
+  if (!f.lh && !f.rh) return false;
+  const p = f.pose;
+  if (!p || Math.min(p[P.L_SH * 3 + 2], p[P.R_SH * 3 + 2]) < 0.3) return true;   // дене көрінбесе, қол жеткілікті
+  const shY = (p[P.L_SH * 3 + 1] + p[P.R_SH * 3 + 1]) / 2;
+  const shW = Math.hypot((p[P.L_SH * 3] - p[P.R_SH * 3]) * aspect, p[P.L_SH * 3 + 1] - p[P.R_SH * 3 + 1]);
+  return [f.lh, f.rh].some((h) => h && h[1] < shY + REST_LINE * shW);
+}
+
+// Қол 1–5 кадрға жоғалса — екі жағынан сызықтық толтыру.
+function fillGaps(seq, maxGap = 5) {
+  const out = seq.slice();
+  let prev = -1;
+  for (let i = 0; i < seq.length; i += 1) {
+    if (!seq[i]) continue;
+    const gap = i - prev - 1;
+    if (prev >= 0 && gap > 0 && gap <= maxGap) {
+      const a = seq[prev];
+      const b = seq[i];
+      for (let g = 1; g <= gap; g += 1) {
+        const k = g / (gap + 1);
+        const h = new Float32Array(a.length);
+        for (let j = 0; j < a.length; j += 1) h[j] = a[j] * (1 - k) + b[j] * k;
+        out[prev + g] = h;
+      }
+    }
+    prev = i;
+  }
+  return out;
+}
+
+function fillNearest(arr, fallback) {
+  let last = null;
+  for (let i = 0; i < arr.length; i += 1) { if (arr[i]) last = arr[i]; else if (last) arr[i] = last; }
+  let next = null;
+  for (let i = arr.length - 1; i >= 0; i -= 1) { if (arr[i]) next = arr[i]; else arr[i] = next || fallback; }
+}
+
+// Дене бірлігі: иықтар ортасы және иық ені (бүкіл ым бойынша медиана).
+function bodyFrame(poses, aspect) {
+  const cxs = [];
+  const cys = [];
+  const ws = [];
+  for (const p of poses) {
+    if (!p || Math.min(p[P.L_SH * 3 + 2], p[P.R_SH * 3 + 2]) <= 0.3) continue;
+    const lx = p[P.L_SH * 3] * aspect, ly = p[P.L_SH * 3 + 1], rx = p[P.R_SH * 3] * aspect, ry = p[P.R_SH * 3 + 1];
+    cxs.push((lx + rx) / 2); cys.push((ly + ry) / 2); ws.push(Math.hypot(lx - rx, ly - ry));
+  }
+  if (!ws.length) return { cx: 0.5 * aspect, cy: 0.5, w: 0.3 };
+  return { cx: median(cxs), cy: median(cys), w: Math.max(median(ws), 1e-3) };
+}
+
+// Бір ымның белгілері, кадрға 130 сан:
+//   4 — шынтақтар (дене бірлігінде, салмағы 0,5);
+//   әр қолға 63: білектің денеге қатысты орны (2), саусақтардың білекке қатысты пішіні (60, қол өлшеміне бөлінген),
+//   бар/жоқ белгісі (1). Пішін 1/√20 салмақпен: 20 нүктенің ығысуы бір нүктенің орташа ығысуындай үлес қосады.
+const SIGN_D = 4 + 2 * 63;
+const SHAPE_W = 1 / Math.sqrt(20);
+const ELBOW_W = 0.5;
+const REST_HAND = [[0.6, 2.0], [-0.6, 2.0]];   // қол көрінбесе: төменде, денеге қатысты (сол, оң)
+const REST_ELBOW = [0.6, 1.2, -0.6, 1.2];
+
+function signFeatures(frames, aspect) {
+  const T = frames.length;
+  const hands = [fillGaps(frames.map((f) => f.lh)), fillGaps(frames.map((f) => f.rh))];
+  const { cx, cy, w } = bodyFrame(frames.map((f) => f.pose), aspect);
+  const elbows = frames.map((f) => (f.pose
+    ? [P.L_EL, P.R_EL].flatMap((k) => [(f.pose[k * 3] * aspect - cx) / w, (f.pose[k * 3 + 1] - cy) / w])
+    : null));
+  fillNearest(elbows, REST_ELBOW);
+  const sizes = hands.map((seq) => {
+    const m = median(seq.filter(Boolean).map((h) => Math.hypot((h[27] - h[0]) * aspect, h[28] - h[1])));
+    return Number.isFinite(m) ? Math.max(m, 1e-3) : 1;
+  });
+  const out = new Float32Array(T * SIGN_D);
+  for (let t = 0; t < T; t += 1) {
+    const o = t * SIGN_D;
+    for (let k = 0; k < 4; k += 1) out[o + k] = elbows[t][k] * ELBOW_W;
+    for (let hi = 0; hi < 2; hi += 1) {
+      const base = o + 4 + hi * 63;
+      const h = hands[hi][t];
+      if (!h) { out[base] = REST_HAND[hi][0]; out[base + 1] = REST_HAND[hi][1]; continue; }
+      out[base] = (h[0] * aspect - cx) / w;
+      out[base + 1] = (h[1] - cy) / w;
+      const s = SHAPE_W / sizes[hi];
+      for (let j = 1; j < 21; j += 1) {
+        const d = base + 2 + (j - 1) * 3;
+        out[d] = (h[j * 3] - h[0]) * aspect * s;
+        out[d + 1] = (h[j * 3 + 1] - h[1]) * s;
+        out[d + 2] = (h[j * 3 + 2] - h[2]) * aspect * s;
+      }
+      out[base + 62] = 1;
+    }
+  }
+  return out;
+}
+
+// --- 4.2. Ерін: бір кадр {lips: 40×(x,y), eyes: 4×(x,y), bs: 21 коэффициент}
+function lipFrame(faceRes) {
+  const fl = faceRes?.faceLandmarks?.[0];
+  if (!fl) return null;
+  const lips = new Float32Array(80);
+  LIP_IDX.forEach((i, k) => { lips[2 * k] = fl[i].x; lips[2 * k + 1] = fl[i].y; });
+  const eyes = new Float32Array(8);
+  EYE_IDX.forEach((i, k) => { eyes[2 * k] = fl[i].x; eyes[2 * k + 1] = fl[i].y; });
+  const score = {};
+  for (const c of faceRes.faceBlendshapes?.[0]?.categories || []) score[c.categoryName] = c.score;
+  const bs = Float32Array.from(BLENDSHAPES, (name) => score[name] ?? 0);
+  return { lips, eyes, bs };
+}
+
+// Ерін белгілері (106 сан, Python-дағы src/lip/features.py-мен бірдей):
+//   [0:80]  ерін пішіні: көз сызығы көлденең болатындай бұрылған, көз арақашықтығына бөлінген, ауыз центріне қатысты;
+//   [80:85] ауыз ені, сыртқы биіктік, ішкі ашылу, ішкі аудан, ауыз центрінің көзден төмендігі;
+//   [85:]   ауыз бен иектің өрнек коэффициенттері.
+const LIP_D = 85 + BLENDSHAPES.length;
+function lipFeatures(lips, eyes, bs, aspect) {
+  if (!lips || !eyes || lips.length !== 80 || eyes.length !== 8) return null;
+  for (const v of lips) if (!Number.isFinite(v)) return null;
+  for (const v of eyes) if (!Number.isFinite(v)) return null;
+  const erx = ((eyes[0] + eyes[2]) / 2) * aspect, ery = (eyes[1] + eyes[3]) / 2;
+  const elx = ((eyes[4] + eyes[6]) / 2) * aspect, ely = (eyes[5] + eyes[7]) / 2;
+  const vx = elx - erx, vy = ely - ery;
+  const iod = Math.hypot(vx, vy);
+  if (iod < 1e-4) return null;
+  const c = vx / iod, s = vy / iod, mx = (erx + elx) / 2, my = (ery + ely) / 2;
+  const qx = new Float64Array(40);
+  const qy = new Float64Array(40);
+  for (let k = 0; k < 40; k += 1) {
+    const dx = lips[2 * k] * aspect - mx, dy = lips[2 * k + 1] - my;
+    qx[k] = (c * dx + s * dy) / iod;
+    qy[k] = (-s * dx + c * dy) / iod;
+  }
+  let cxm = 0, cym = 0;
+  for (let k = 0; k < 20; k += 1) { cxm += qx[k]; cym += qy[k]; }
+  cxm /= 20; cym /= 20;
+  const out = new Float32Array(LIP_D);
+  for (let k = 0; k < 40; k += 1) { out[2 * k] = qx[k] - cxm; out[2 * k + 1] = qy[k] - cym; }
+  const dist = (a, b) => Math.hypot(qx[a] - qx[b], qy[a] - qy[b]);
+  let area = 0;
+  for (let k = 0; k < 20; k += 1) { const a = 20 + k, b = 20 + ((k + 1) % 20); area += qx[a] * qy[b] - qy[a] * qx[b]; }
+  out[80] = dist(0, 10);           // ауыз ені: 61 ↔ 291
+  out[81] = dist(15, 5);           // сыртқы биіктік: 0 ↔ 17
+  out[82] = dist(35, 25);          // ішкі ашылу: 13 ↔ 14
+  out[83] = 0.5 * Math.abs(area);  // ішкі контур ауданы
+  out[84] = cym;                   // иек түскенде өседі
+  for (let k = 0; k < BLENDSHAPES.length; k += 1) { const v = bs ? bs[k] : 0; out[85 + k] = Number.isFinite(v) ? v : 0; }
+  return out;
+}
+
+// =====================================================================================================
+// 5. Ағынды кесу: ымның және айтылымның басы мен соңы (уақыт секундпен — кадр жиілігіне тәуелсіз)
+// =====================================================================================================
+class SignSegmenter {
+  constructor(opts = {}) {
+    Object.assign(this, { start: 0.1, end: 0.3, pre: 0.2, minActive: 0.2, maxDur: 6 }, opts);
+    this.reset();
+  }
+
+  reset() {
+    this.buf = []; this.seg = null; this.onSince = null; this.offSince = null;
+    this.run = 0; this.idleRun = 0; this.activeFrames = 0; this.needIdle = false;
+  }
+
+  get recording() { return this.seg !== null; }
+
+  // Кадр қосады; ым аяқталса — [{t, frame}, ...], әйтпесе null.
+  update(t, frame, aspect) {
+    const active = isActive(frame, aspect);
+    const item = { t, frame };
+    if (!this.seg) {
+      if (this.needIdle) { if (active) return null; this.needIdle = false; }   // ұзақ ымнан кейін қол бір түссін
+      this.buf.push(item);
+      while (this.buf.length && t - this.buf[0].t > this.pre + this.start + 0.1) this.buf.shift();
+      if (active) { this.run += 1; if (this.onSince === null) this.onSince = t; } else { this.run = 0; this.onSince = null; }
+      if (this.run >= 2 && t - this.onSince >= this.start) {
+        const from = this.onSince - this.pre;
+        this.seg = this.buf.filter((x) => x.t >= from);
+        this.buf = [];
+        this.firstActive = this.onSince; this.lastActive = t; this.activeFrames = this.run;
+        this.offSince = null; this.idleRun = 0;
+      }
+      return null;
+    }
+    this.seg.push(item);
+    if (active) { this.offSince = null; this.idleRun = 0; this.activeFrames += 1; this.lastActive = t; } else {
+      if (this.offSince === null) this.offSince = t;
+      this.idleRun += 1;
+    }
+    const ended = this.offSince !== null && this.idleRun >= 2 && t - this.offSince >= this.end;
+    const forced = t - this.seg[0].t >= this.maxDur;
+    if (!ended && !forced) return null;
+    let seg = this.seg;
+    this.seg = null; this.run = 0; this.onSince = null;
+    this.needIdle = forced && !ended;
+    if (this.offSince !== null) { const cut = this.offSince + 0.07; seg = seg.filter((x) => x.t <= cut); }
+    this.offSince = null;
+    if (this.activeFrames < 3 || this.lastActive - this.firstActive < this.minActive) return null;
+    return seg;
+  }
+}
+
+// Ерін: қозғалыс шу деңгейінен kOn есе асып, start секунд тұрса — сөз басталды; end секунд тыныш — аяқталды.
+class LipSegmenter {
+  constructor(opts = {}) {
+    Object.assign(this, { start: 0.10, end: 0.40, pre: 0.20, minDur: 0.30, maxDur: 3.0, floor: 0.004, ceiling: 0.02, kOn: 2.5 }, opts);
+    this.reset();
+  }
+
+  reset() {
+    this.buf = []; this.seg = null; this.prev = null; this.motion = []; this.noise = null;
+    this.onSince = null; this.offSince = null; this.needQuiet = false;
+  }
+
+  get recording() { return this.seg !== null; }
+  get threshold() { return Math.max(this.floor, this.kOn * (this.noise ?? this.floor)); }
+
+  update(t, feat, payload = null) {
+    let m = 0;
+    if (this.prev) { let s = 0; for (let k = 0; k < 80; k += 1) s += Math.abs(feat[k] - this.prev[k]); m = s / 80; }
+    this.prev = feat.slice(0, 80);
+    this.motion.push(m);
+    if (this.motion.length > 3) this.motion.shift();
+    const level = mean(this.motion);
+    const active = level > this.threshold;
+    const item = { t, feat, payload };
+    if (!this.seg) {
+      if (!active) {                                    // шу деңгейі тек тыныш кезде жаңарады
+        this.noise = this.noise === null ? level : 0.95 * this.noise + 0.05 * level;
+        this.noise = Math.min(this.noise, this.ceiling);
+      }
+      this.buf.push(item);
+      while (this.buf.length && t - this.buf[0].t > this.pre) this.buf.shift();
+      if (this.needQuiet) { this.needQuiet = active; return null; }
+      this.onSince = active ? (this.onSince ?? t) : null;
+      if (this.onSince !== null && t - this.onSince >= this.start) {
+        this.seg = this.buf.slice(); this.offSince = null; this.buf = [];
+      }
+      return null;
+    }
+    this.seg.push(item);
+    this.offSince = active ? null : (this.offSince ?? t);
+    const ended = this.offSince !== null && t - this.offSince >= this.end;
+    const forced = t - this.seg[0].t >= this.maxDur;
+    if (!(ended || forced)) return null;
+    let seg = this.seg;
+    this.seg = null; this.onSince = null;
+    this.needQuiet = forced && active;
+    if (this.offSince !== null) { const cut = this.offSince + 0.1; seg = seg.filter((x) => x.t <= cut); }
+    if (seg.length < 3 || seg[seg.length - 1].t - seg[0].t < this.minDur) return null;
+    return seg;
+  }
+}
+
+// =====================================================================================================
+// 6. Үлгілермен салыстыру: DTW (Dynamic Time Warping)
+// =====================================================================================================
+// Тізбекті уақыт бойынша L кадрға сызықтық интерполяциямен келтіру. x: Float32Array(T·D).
+function resample(x, T, D, L) {
+  const out = new Float32Array(L * D);
+  if (T === 1) { for (let i = 0; i < L; i += 1) out.set(x.subarray(0, D), i * D); return out; }
+  for (let i = 0; i < L; i += 1) {
+    const pos = (i * (T - 1)) / (L - 1);
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(i0 + 1, T - 1);
+    const w = pos - i0;
+    for (let k = 0; k < D; k += 1) out[i * D + k] = x[i0 * D + k] * (1 - w) + x[i1 * D + k] * w;
+  }
+  return out;
+}
+
+// Жолақпен шектелген DTW; жол ұзындығына қалыпталған қашықтық.
+function dtw(q, r, L, D, band) {
+  let prev = new Float64Array(L + 1).fill(Infinity);
+  let cur = new Float64Array(L + 1);
+  prev[0] = 0;
+  for (let i = 1; i <= L; i += 1) {
+    cur.fill(Infinity);
+    const lo = Math.max(1, i - band), hi = Math.min(L, i + band), qi = (i - 1) * D;
+    for (let j = lo; j <= hi; j += 1) {
+      const rj = (j - 1) * D;
+      let s = 0;
+      for (let k = 0; k < D; k += 1) { const d = q[qi + k] - r[rj + k]; s += d * d; }
+      cur[j] = Math.sqrt(s) + Math.min(prev[j], cur[j - 1], prev[j - 1]);
+    }
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[L] / (2 * L);
+}
+
+// Үлгілер бойынша тану (оқытусыз): жаңа тізбек ең жақын үлгінің фразасы болып танылады.
+//   groups      — белгілерді үлгілер бойынша стандарттау және топтарға тең үлес (ерін үшін);
+//   centerShape — тізбек ішінде орташасы алынатын өлшемдер (адамның тұрақты ерін пішіні).
+class TemplateMatcher {
+  constructor({ D, length = 32, band = 8, groups = null, centerShape = null }) {
+    Object.assign(this, { D, L: length, band, groups, centerShape });
+    this.refs = null; this.labels = []; this.reject = null;
+  }
+
+  prep(seq, T) {
+    let x = seq;
+    if (this.centerShape) {
+      x = Float32Array.from(seq);
+      const [a, b] = this.centerShape;
+      for (let k = a; k < b; k += 1) {
+        let m = 0;
+        for (let t = 0; t < T; t += 1) m += x[t * this.D + k];
+        m /= T;
+        for (let t = 0; t < T; t += 1) x[t * this.D + k] -= m;
+      }
+    }
+    return resample(x, T, this.D, this.L);
+  }
+
+  norm(x) {
+    if (!this.groups) return x;
+    const out = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i += 1) { const k = i % this.D; out[i] = ((x[i] - this.mu[k]) / this.sd[k]) * this.w[k]; }
+    return out;
+  }
+
+  // items: [{label, seq: Float32Array(T·D), T}]
+  fit(items) {
+    this.labels = items.map((it) => it.label);
+    if (!items.length) { this.refs = null; this.reject = null; return this; }
+    const xs = items.map((it) => this.prep(it.seq, it.T));
+    if (this.groups) {
+      const { D } = this;
+      const rows = xs.length * this.L;
+      this.mu = new Float64Array(D); this.sd = new Float64Array(D); this.w = new Float64Array(D).fill(1);
+      for (const x of xs) for (let i = 0; i < x.length; i += 1) this.mu[i % D] += x[i];
+      for (let k = 0; k < D; k += 1) this.mu[k] /= rows;
+      for (const x of xs) for (let i = 0; i < x.length; i += 1) { const d = x[i] - this.mu[i % D]; this.sd[i % D] += d * d; }
+      for (let k = 0; k < D; k += 1) this.sd[k] = Math.max(Math.sqrt(this.sd[k] / rows), 1e-3);
+      for (const [a, b, weight] of this.groups) for (let k = a; k < b; k += 1) this.w[k] = weight / Math.sqrt(b - a);
+    }
+    this.refs = xs.map((x) => this.norm(x));
+    this.reject = this.calibrate();
+    return this;
+  }
+
+  // «Түсінбедім» шегі: бір фразаның үлгілері арасындағы ең жақын қашықтықтар медианасынан 2,5 есе.
+  calibrate() {
+    const near = [];
+    this.refs.forEach((ref, i) => {
+      let best = Infinity;
+      this.refs.forEach((other, j) => {
+        if (j !== i && this.labels[j] === this.labels[i]) best = Math.min(best, dtw(ref, other, this.L, this.D, this.band));
+      });
+      if (Number.isFinite(best)) near.push(best);
+    });
+    return near.length ? 2.5 * median(near) : null;
+  }
+
+  get classes() { return [...new Set(this.labels)].sort(); }
+
+  predict(seq, T, k = 3) {
+    if (!this.refs || this.classes.length < 2) throw new Error('Кемінде 2 фразаға үлгі жазу керек');
+    const q = this.norm(this.prep(seq, T));
+    const best = new Map();
+    this.refs.forEach((ref, i) => {
+      const d = dtw(q, ref, this.L, this.D, this.band);
+      const label = this.labels[i];
+      if (!best.has(label) || d < best.get(label)) best.set(label, d);
+    });
+    const ranked = [...best.entries()].sort((a, b) => a[1] - b[1]);
+    const dist = ranked.map((r) => r[1]);
+    const tau = Math.max(1e-6, 0.15 * mean(dist.slice(0, 3)));   // шкалаға тәуелсіз softmax
+    const prob = dist.map((d) => Math.exp(-(d - dist[0]) / tau));
+    const sum = prob.reduce((a, b) => a + b, 0);
+    return {
+      top: ranked.slice(0, k).map(([id, d], i) => ({ id, p: prob[i] / sum, d })),
+      far: this.reject !== null && dist[0] > this.reject,
+    };
+  }
+}
+
+// =====================================================================================================
+// 7. Мәтін → ым: сөздер сөздік фразаларымен ұзыннан қысқаға қарай сәйкестендіріледі
+// =====================================================================================================
+const wordsOf = (text) => (String(text).toLowerCase().replaceAll('ё', 'е').match(/[\p{L}\p{N}_-]+/gu) || [])
+  .map((w) => w.replace(/^-+|-+$/g, '')).filter(Boolean);
+
+let phraseIndex = new Map();
+let phraseMaxLen = 1;
+function rebuildIndex() {
+  phraseIndex = new Map();
+  phraseMaxLen = 1;
+  for (const v of state.vocab) {
+    if (v.id === BACKGROUND) continue;
+    for (const name of [v.kk, v.ru || '', v.id.startsWith('u_') ? '' : v.id.replace(/_/g, ' ')]) {
+      const key = wordsOf(name).join(' ');
+      if (key && !phraseIndex.has(key)) { phraseIndex.set(key, v.id); phraseMaxLen = Math.max(phraseMaxLen, key.split(' ').length); }
+    }
+  }
+}
+
+function translate(text) {
+  const tokens = wordsOf(text);
+  const out = [];
+  let i = 0;
+  while (i < tokens.length) {
+    let found = false;
+    for (let n = Math.min(phraseMaxLen, tokens.length - i); n > 0; n -= 1) {
+      const part = tokens.slice(i, i + n).join(' ');
+      const id = phraseIndex.get(part);
+      if (id) {
+        out.push(engine.hasSign(id) ? { kind: 'sign', id, name: nameOf(id) } : { kind: 'spell', text: part, id, name: nameOf(id) });
+        i += n; found = true; break;
+      }
+    }
+    if (!found) { out.push({ kind: 'spell', text: tokens[i] }); i += 1; }
+  }
+  return out;
+}
+
+// =====================================================================================================
+// 8. Тану қозғалтқышы: кадрлар → кесу → үлгі жазу немесе тану (бұрынғы сервердің орнында)
+// =====================================================================================================
+const FIELDS = { sign: { pose: 27, lh: 63, rh: 63 }, lip: { lips: 80, eyes: 8, bs: BLENDSHAPES.length } };
+
+class Engine {
+  constructor(store, handlers) {
+    this.store = store;
+    this.h = handlers;
+    this.samples = [];
+    this.cache = new Map();                 // uid → {seq, T}
+    this.anims = new Map();                 // uid → анимация
+    this.matchers = { sign: null, lip: null };
+    this.signSeg = new SignSegmenter();
+    this.lipSeg = new LipSegmenter();
+    this.mode = 'sign';
+    this.aspect = 16 / 9;
+    this.enroll = null;
+    this.active = false;
+  }
+
+  async load() {
+    this.samples = (await this.store.all()).filter((s) => FIELDS[s.kind] && s.n > 1);
+    this.refit('sign');
+    this.refit('lip');
+  }
+
+  stats(kind) {
+    const counts = {};
+    for (const s of this.samples) if (s.kind === kind) counts[s.label] = (counts[s.label] || 0) + 1;
+    return { counts, phrases: Object.keys(counts).length, templates: Object.values(counts).reduce((a, b) => a + b, 0) };
+  }
+
+  ready(kind) { return (this.matchers[kind]?.classes.length || 0) >= 2; }
+  hasSign(label) { return this.samples.some((s) => s.kind === 'sign' && s.label === label); }
+
+  features(s) {
+    let f = this.cache.get(s.uid);
+    if (f) return f;
+    if (s.kind === 'sign') {
+      const pose = unpackFrames(s.pose, s.n, 27), lh = unpackFrames(s.lh, s.n, 63), rh = unpackFrames(s.rh, s.n, 63);
+      const frames = pose.map((p, i) => ({ pose: p, lh: lh[i], rh: rh[i] }));
+      f = { seq: signFeatures(frames, s.aspect), T: s.n };
+    } else {
+      const lips = unpackFrames(s.lips, s.n, 80), eyes = unpackFrames(s.eyes, s.n, 8), bs = unpackFrames(s.bs, s.n, BLENDSHAPES.length);
+      const rows = lips.map((l, i) => lipFeatures(l, eyes[i], bs[i], s.aspect)).filter(Boolean);
+      f = { seq: stack(rows, LIP_D), T: rows.length };
+    }
+    this.cache.set(s.uid, f);
+    return f;
+  }
+
+  refit(kind) {
+    const items = this.samples.filter((s) => s.kind === kind).map((s) => ({ label: s.label, ...this.features(s) })).filter((it) => it.T >= 2);
+    const m = kind === 'sign'
+      ? new TemplateMatcher({ D: SIGN_D })
+      : new TemplateMatcher({ D: LIP_D, groups: [[0, 80, 1], [80, 85, 1], [85, LIP_D, 1]], centerShape: [0, 80] });
+    this.matchers[kind] = m.fit(items);
+  }
+
+  setMode(mode) { this.mode = mode; this.enroll = null; this.reset(); }
+  reset() { this.signSeg.reset(); this.lipSeg.reset(); this.setActive(false); }
+  setActive(on) { if (on !== this.active) { this.active = on; this.h.onState(on); } }
+  startEnroll(kind, label) { this.enroll = { kind, label }; this.reset(); }
+  stopEnroll() { this.enroll = null; this.reset(); }
+
+  frame(ev) {
+    if (ev.mode !== this.mode) return;
+    if (this.mode === 'sign') {
+      const seg = this.signSeg.update(ev.t, ev.sign, this.aspect);
+      this.setActive(this.signSeg.recording);
+      if (seg) this.finish('sign', seg);
+    } else {
+      const f = ev.lip;
+      const feat = f && lipFeatures(f.lips, f.eyes, f.bs, this.aspect);
+      if (!feat) return;                                         // бет табылмаған кадр
+      const seg = this.lipSeg.update(ev.t, feat, f);
+      this.setActive(this.lipSeg.recording);
+      if (seg) this.finish('lip', seg);
+    }
+  }
+
+  finish(kind, seg) {
+    if (this.enroll?.kind === kind) { this.save(kind, this.enroll.label, seg); return; }
+    const m = this.matchers[kind];
+    if (!m || m.classes.length < 2) {
+      this.h.onNotice(kind === 'sign'
+        ? 'Ым кесілді, бірақ үлгілер аз: алдымен кемінде 2 фразаға үлгі жазыңыз.'
+        : 'Ерін үлгілері аз: кемінде 2 фразаға үлгі жазыңыз.');
+      return;
+    }
+    const seq = kind === 'sign' ? signFeatures(seg.map((x) => x.frame), this.aspect) : stack(seg.map((x) => x.feat), LIP_D);
+    const res = m.predict(seq, seg.length);
+    this.h.onResult({
+      mode: kind === 'sign' ? 'sign' : 'speaker',
+      top: res.top.map((x) => ({ ...x, name: nameOf(x.id) })),
+      far: res.far,
+      frames: seg.length,
+    });
+  }
+
+  async save(kind, label, seg) {
+    const t0 = seg[0].t;
+    const s = {
+      uid: newId(), kind, label, created: Date.now(), aspect: Math.round(this.aspect * 1e4) / 1e4,
+      n: seg.length, t: Float32Array.from(seg, (x) => x.t - t0),
+    };
+    if (kind === 'sign') {
+      s.pose = packFrames(seg.map((x) => x.frame.pose), 27);
+      s.lh = packFrames(seg.map((x) => x.frame.lh), 63);
+      s.rh = packFrames(seg.map((x) => x.frame.rh), 63);
+    } else {
+      s.lips = packFrames(seg.map((x) => x.payload.lips), 80);
+      s.eyes = packFrames(seg.map((x) => x.payload.eyes), 8);
+      s.bs = packFrames(seg.map((x) => x.payload.bs), BLENDSHAPES.length);
+    }
+    try {
+      await this.store.putMany([s]);
+    } catch (err) {
+      this.h.onNotice(`Үлгі сақталмады: ${err.message || err}`);
+      return;
+    }
+    this.samples.push(s);
+    this.refit(kind);
+    this.h.onEnrolled({ kind, label, count: this.stats(kind).counts[label] || 0, frames: seg.length });
+  }
+
+  async undo(kind, label) {
+    const list = this.samples.filter((s) => s.kind === kind && s.label === label).sort((a, b) => a.created - b.created);
+    const last = list[list.length - 1];
+    if (!last) return false;
+    await this.store.remove([last.uid]);
+    this.drop([last.uid]);
+    this.refit(kind);
+    this.h.onEnrolled({ kind, label, count: list.length - 1, undone: true });
+    return true;
+  }
+
+  drop(uids) {
+    const gone = new Set(uids);
+    this.samples = this.samples.filter((s) => !gone.has(s.uid));
+    uids.forEach((u) => { this.cache.delete(u); this.anims.delete(u); });
+  }
+
+  async removeLabel(label) {
+    const uids = this.samples.filter((s) => s.label === label).map((s) => s.uid);
+    if (uids.length) await this.store.remove(uids);
+    this.drop(uids);
+    this.refit('sign'); this.refit('lip');
+    return uids.length;
+  }
+
+  async clearAll() {
+    const uids = this.samples.map((s) => s.uid);
+    if (uids.length) await this.store.remove(uids);
+    this.drop(uids);
+    this.refit('sign'); this.refit('lip');
+    return uids.length;
+  }
+
+  async addMany(samples) {
+    if (!samples.length) return;
+    await this.store.putMany(samples);
+    this.samples.push(...samples);
+    this.refit('sign'); this.refit('lip');
+  }
+
+  // Мәтін → ым: ұзындығы медианаға ең жақын ым үлгісі (әдетте ең «типтік» орындау).
+  animation(label) {
+    const list = this.samples.filter((s) => s.kind === 'sign' && s.label === label);
+    if (!list.length) return null;
+    const med = median(list.map((s) => s.n));
+    const s = list.reduce((a, b) => (Math.abs(b.n - med) < Math.abs(a.n - med) ? b : a));
+    let anim = this.anims.get(s.uid);
+    if (anim) return anim;
+    const xy = (a, count, step) => (a ? Array.from({ length: count }, (_, k) => [a[k * step], a[k * step + 1], a[k * step + 2]]) : null);
+    anim = {
+      id: label, name: nameOf(label), n: s.n, t: s.t, aspect: s.aspect,
+      pose: unpackFrames(s.pose, s.n, 27).map((p) => xy(p, 9, 3)),
+      lh: unpackFrames(s.lh, s.n, 63).map((h) => xy(h, 21, 3)),
+      rh: unpackFrames(s.rh, s.n, 63).map((h) => xy(h, 21, 3)),
+    };
+    this.anims.set(s.uid, anim);
+    return anim;
+  }
+}
+
+function stack(rows, D) {
+  const out = new Float32Array(rows.length * D);
+  rows.forEach((r, i) => out.set(r, i * D));
+  return out;
+}
+
+// =====================================================================================================
+// 9. Камера және MediaPipe: 1-режимде қол мен дене, 2-режимде бет (ерін) нүктелері
+// =====================================================================================================
+const HAND_EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11],
+  [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+const POSE_EDGES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16]];
+const HAND_COLORS = { Left: '#2fbf71', Right: '#ff8a3d' };
+
+class Vision {
+  constructor({ video, canvas, onFrame, onStats, onDelegate }) {
+    Object.assign(this, { video, canvas, onFrame, onStats, onDelegate });
+    this.ctx = canvas.getContext('2d');
+    this.mode = 'sign';
+    this.overlay = true;
+    this.running = false;
+    this.lastTs = 0;
+    this.fps = 0;
+    this.prevTick = 0;
+    this.delegates = new URLSearchParams(location.search).has('cpu') ? ['CPU'] : ['GPU', 'CPU'];
+  }
+
+  get ready() { return this.mode === 'sign' ? Boolean(this.hands && this.pose) : Boolean(this.face); }
+  get aspect() { return this.video.videoWidth / Math.max(1, this.video.videoHeight) || 16 / 9; }
+
+  async load() {
+    const mp = this.mp || (this.mp = await import(`${CDN}/vision_bundle.mjs`));
+    this.fileset ||= await mp.FilesetResolver.forVisionTasks(`${CDN}/wasm`);
+    this.used = new Set();
+    // Кезекпен: қол мен дене жүктелісімен 1-режим жұмыс істей бастайды, бет моделі соңынан келеді.
+    this.hands = await this.create(mp.HandLandmarker, MODEL_URLS.hand, {
+      numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    this.pose = await this.create(mp.PoseLandmarker, MODEL_URLS.pose, { numPoses: 1 });
+    this.face = await this.create(mp.FaceLandmarker, MODEL_URLS.face, { numFaces: 1, outputFaceBlendshapes: true });
+    return this.used.has('CPU') ? 'CPU' : 'GPU';
+  }
+
+  async create(Task, url, options) {
+    let lastError;
+    for (const delegate of this.delegates) {
+      try {
+        const task = await Task.createFromOptions(this.fileset, { baseOptions: { modelAssetPath: url, delegate }, runningMode: 'VIDEO', ...options });
+        this.used.add(delegate);
+        return task;
+      } catch (err) {
+        lastError = err;
+        console.warn(`MediaPipe ${delegate} ашылмады`, err);
+      }
+    }
+    throw lastError;
+  }
+
+  async listCameras() {
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  }
+
+  async start(deviceId) {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), { name: 'InsecureContext' });
+    const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    if (deviceId) video.deviceId = { exact: deviceId }; else video.facingMode = 'user';
+    this.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+    this.video.srcObject = this.stream;
+    await this.video.play();
+    this.canvas.width = this.video.videoWidth;
+    this.canvas.height = this.video.videoHeight;
+    this.running = true;
+    this.schedule();
+    return { width: this.video.videoWidth, height: this.video.videoHeight };
+  }
+
+  stop() {
+    this.running = false;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    this.video.srcObject = null;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  setMode(mode) { this.mode = mode; }
+
+  schedule() {
+    if (!this.running) return;
+    if ('requestVideoFrameCallback' in this.video) this.video.requestVideoFrameCallback(() => this.tick());
+    else requestAnimationFrame(() => this.tick());
+  }
+
+  tick() {
+    if (!this.running) return;
+    try { this.process(); } catch (err) { console.error(err); }
+    this.schedule();
+  }
+
+  process() {
+    if (!this.ready || this.video.readyState < 2) return;
+    let ts = performance.now();
+    if (ts <= this.lastTs) ts = this.lastTs + 1;           // MediaPipe уақыт белгісі өсіп отыруы керек
+    this.lastTs = ts;
+    const sign = this.mode === 'sign';
+    const started = performance.now();
+    let hands = null, pose = null, face = null;
+    if (sign) { hands = this.hands.detectForVideo(this.video, ts); pose = this.pose.detectForVideo(this.video, ts); }
+    else face = this.face.detectForVideo(this.video, ts);
+    this.checkSpeed(performance.now() - started);
+    this.onFrame?.({ mode: this.mode, t: ts / 1000, sign: sign ? signFrame(hands, pose) : null, lip: sign ? null : lipFrame(face) });
+    this.draw(face, hands, pose);
+    const dt = ts - this.prevTick;
+    this.prevTick = ts;
+    if (dt > 0 && dt < 2000) this.fps = this.fps ? 0.9 * this.fps + 0.1 * (1000 / dt) : 1000 / dt;
+    this.onStats?.({
+      fps: this.fps, face: Boolean(face?.faceLandmarks?.[0]), hands: hands?.landmarks?.length ?? 0, pose: Boolean(pose?.landmarks?.[0]),
+    });
+  }
+
+  // GPU тек бағдарламалық түрде жұмыс істесе (драйвері жоқ ескі компьютер), ол CPU-дан әлдеқайда баяу.
+  // Алғашқы 5 кадр медианасы 300 мс-тан не 20 кадр медианасы 120 мс-тан асса — бір рет CPU-ға ауысамыз.
+  checkSpeed(cost) {
+    if (!this.used?.has('GPU') || this.speedChecked) return;
+    (this.costs ||= []).push(cost);
+    const n = this.costs.length;
+    const med = median(this.costs);
+    if ((n === 5 && med > 300) || (n >= 20 && med > 120)) {
+      this.speedChecked = true;
+      this.switchToCPU(med);
+    } else if (n >= 20) {
+      this.speedChecked = true;
+    }
+  }
+
+  async switchToCPU(med) {
+    const old = [this.hands, this.pose, this.face];
+    this.hands = this.pose = this.face = null;
+    this.delegates = ['CPU'];
+    try {
+      await this.load();
+      old.forEach((task) => task?.close());
+      this.onDelegate?.('CPU', med);
+    } catch (err) {
+      [this.hands, this.pose, this.face] = old;
+      console.warn('CPU-ға ауыса алмадық', err);
+    }
+  }
+
+  draw(face, hands, pose) {
+    const { ctx, canvas } = this;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (!this.overlay) return;
+    const lw = Math.max(2, w / 360);
+    const XY = (p) => [p.x * w, p.y * h];
+    const line = (a, b) => { ctx.beginPath(); ctx.moveTo(...XY(a)); ctx.lineTo(...XY(b)); ctx.stroke(); };
+    const dot = (p, r) => { ctx.beginPath(); ctx.arc(...XY(p), r, 0, 2 * Math.PI); ctx.fill(); };
+    const ring = (pts, color, width) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(...XY(p)) : ctx.moveTo(...XY(p))));
+      ctx.closePath(); ctx.stroke();
+    };
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const pl = pose?.landmarks?.[0];
+    if (pl) {
+      ctx.strokeStyle = 'rgba(220, 226, 235, .85)';
+      ctx.lineWidth = lw * 1.5;
+      for (const [a, b] of POSE_EDGES) if ((pl[a].visibility ?? 1) > 0.5 && (pl[b].visibility ?? 1) > 0.5) line(pl[a], pl[b]);
+    }
+    (hands?.landmarks || []).forEach((lm, i) => {
+      ctx.strokeStyle = HAND_COLORS[hands.handedness?.[i]?.[0]?.categoryName] || '#4dabf7';
+      ctx.lineWidth = lw;
+      for (const [a, b] of HAND_EDGES) line(lm[a], lm[b]);
+      ctx.fillStyle = '#ffffff';
+      lm.forEach((p, j) => dot(p, [4, 8, 12, 16, 20].includes(j) ? lw * 1.8 : lw * 1.2));
+    });
+    const fl = face?.faceLandmarks?.[0];
+    if (fl) {
+      ring(LIPS_OUTER.map((i) => fl[i]), '#ffd43b', lw * 1.4);
+      ring(LIPS_INNER.map((i) => fl[i]), '#ff922b', lw * 1.2);
+      ctx.fillStyle = '#ffd43b';
+      EYE_IDX.forEach((i) => dot(fl[i], lw));
+    }
+  }
+}
+
+// =====================================================================================================
+// 10. Ымды көрсету: жазылған ым үлгісінің қаңқа анимациясы; ымы жоқ сөз — әріптеп
+// =====================================================================================================
+const AV = { body: '#d7e1ee', bodyLine: '#9db0c8', arm: '#5f7593', left: '#2f9e44', right: '#e8590c', brow: '#495057' };
+
+class SignPlayer {
+  constructor({ canvas, caption, getAnim }) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.caption = caption;
+    this.getAnim = getAnim;
+    this.queue = [];
+    this.last = [];
+    this.speed = 1;
+    this.token = 0;
+    this.playing = false;
+    this.drawIdle();
+  }
+
+  show(text) {
+    const items = translate(text);
+    if (items.length) this.enqueue(items);
+    return items;
+  }
+
+  enqueue(items) {
+    this.queue.push(...items);
+    this.last = [...items];
+    if (!this.playing) this.run();
+  }
+
+  replay() {
+    if (!this.last.length) return;
+    const items = this.last;
+    this.stop();
+    this.enqueue(items);
+  }
+
+  stop() {
+    this.token += 1;
+    this.queue = [];
+    this.playing = false;
+    this.caption.textContent = '';
+    this.drawIdle();
+  }
+
+  async run() {
+    this.playing = true;
+    const token = this.token;
+    while (this.queue.length && token === this.token) {
+      const item = this.queue.shift();
+      const anim = item.kind === 'sign' ? this.getAnim(item.id) : null;
+      this.caption.textContent = anim ? item.name : `${item.name || item.text} — әріптеп`;
+      try {
+        if (anim) await this.animate(anim, token); else await this.spell(item.text, token);
+      } catch (err) {
+        console.warn('ым көрсетілмеді', err);
+      }
+      await this.wait(250, token);
+    }
+    if (token === this.token) {
+      this.playing = false;
+      this.caption.textContent = '';
+      this.drawIdle();
+    }
+  }
+
+  wait(ms, token) {
+    return new Promise((resolve) => setTimeout(resolve, token === this.token ? ms / this.speed : 0));
+  }
+
+  // Жазылған уақыт белгілері бойынша ойнатамыз: кадр жиілігі қандай болса да, ым нақты жылдамдықпен көрсетіледі.
+  animate(anim, token) {
+    const view = this.view(anim);
+    const total = anim.t[anim.n - 1];
+    return new Promise((resolve) => {
+      const start = performance.now();
+      let i = 0;
+      const step = (now) => {
+        if (token !== this.token) { resolve(); return; }
+        const el = ((now - start) / 1000) * this.speed;
+        while (i + 1 < anim.n && anim.t[i + 1] <= el) i += 1;
+        this.drawFrame(anim, i, view);
+        if (el > total + 0.05) { resolve(); return; }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  async spell(word, token) {
+    for (const ch of [...String(word).toUpperCase()]) {
+      if (token !== this.token) return;
+      this.drawLetter(ch);
+      await this.wait(650, token);
+    }
+  }
+
+  // Иық ортасы мен иық ені бойынша экранға келтіру (бүкіл ымға бір рет).
+  view(anim) {
+    const a = anim.aspect || 16 / 9;
+    const cx = [], cy = [], sw = [];
+    for (const p of anim.pose) {
+      if (!p || p[P.L_SH][2] < 0.3 || p[P.R_SH][2] < 0.3) continue;
+      cx.push(((p[P.L_SH][0] + p[P.R_SH][0]) / 2) * a);
+      cy.push((p[P.L_SH][1] + p[P.R_SH][1]) / 2);
+      sw.push(Math.hypot((p[P.L_SH][0] - p[P.R_SH][0]) * a, p[P.L_SH][1] - p[P.R_SH][1]));
+    }
+    const { width: W, height: H } = this.canvas;
+    const unit = median(sw) || 0.3;
+    const scale = (W * 0.3) / unit;
+    const ox = Number.isFinite(median(cx)) ? median(cx) : 0.5 * a;
+    const oy = Number.isFinite(median(cy)) ? median(cy) : 0.6;
+    return { unit: unit * scale, map: (p) => [W / 2 + (p[0] * a - ox) * scale, H * 0.6 + (p[1] - oy) * scale] };
+  }
+
+  drawFrame(anim, i, view) {
+    const { ctx, canvas } = this;
+    const { map, unit } = view;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const pose = anim.pose[i] || this.lastPose;
+    if (anim.pose[i]) this.lastPose = anim.pose[i];
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (pose) {
+      const ls = map(pose[P.L_SH]), rs = map(pose[P.R_SH]);
+      ctx.fillStyle = AV.body;                                  // дене: иықтан төмен трапеция
+      ctx.strokeStyle = AV.bodyLine;
+      ctx.lineWidth = unit * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(rs[0], rs[1]);
+      ctx.lineTo(ls[0], ls[1]);
+      const inward = Math.sign(ls[0] - rs[0]) * unit * 0.1;     // белге қарай сәл тарылады
+      ctx.lineTo(ls[0] - inward, ls[1] + unit * 1.6);
+      ctx.lineTo(rs[0] + inward, rs[1] + unit * 1.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      const [nx, ny] = map(pose[P.NOSE]);                        // бас және мойын
+      const midX = (ls[0] + rs[0]) / 2, midY = (ls[1] + rs[1]) / 2;
+      ctx.beginPath();
+      ctx.moveTo(midX - unit * 0.12, midY);
+      ctx.lineTo(midX + unit * 0.12, midY);
+      ctx.lineTo(nx + unit * 0.12, ny + unit * 0.2);
+      ctx.lineTo(nx - unit * 0.12, ny + unit * 0.2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(nx, ny - unit * 0.05, unit * 0.3, unit * 0.4, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = AV.brow;
+      for (const eye of [P.L_EYE, P.R_EYE]) {
+        const [ex, ey] = map(pose[eye]);
+        ctx.beginPath();
+        ctx.arc(ex, ey, unit * 0.025, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    // Қолдар: иық → шынтақ → білек, сосын саусақтар
+    const arms = [[P.L_SH, P.L_EL, P.L_WR, anim.lh[i], AV.left], [P.R_SH, P.R_EL, P.R_WR, anim.rh[i], AV.right]];
+    for (const [sh, el, wr, hand, color] of arms) {
+      if (pose) {
+        const wrist = hand ? hand[0] : pose[wr];
+        ctx.strokeStyle = AV.arm;
+        ctx.globalAlpha = pose[el][2] > 0.4 || hand ? 1 : 0.35;
+        ctx.lineWidth = unit * 0.11;
+        ctx.beginPath();
+        ctx.moveTo(...map(pose[sh]));
+        ctx.lineTo(...map(pose[el]));
+        ctx.lineTo(...map(wrist));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (hand) this.drawHand(hand, map, unit, color);
+    }
+  }
+
+  drawHand(hand, map, unit, color) {
+    const { ctx } = this;
+    const pts = hand.map(map);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = unit * 0.045;
+    for (const [a, b] of HAND_EDGES) { ctx.beginPath(); ctx.moveTo(...pts[a]); ctx.lineTo(...pts[b]); ctx.stroke(); }
+    ctx.fillStyle = color;
+    pts.forEach((p, j) => { ctx.beginPath(); ctx.arc(p[0], p[1], unit * ([4, 8, 12, 16, 20].includes(j) ? 0.035 : 0.025), 0, 2 * Math.PI); ctx.fill(); });
+  }
+
+  drawLetter(ch) {
+    const { ctx, canvas } = this;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#1f2937';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(canvas.height * 0.42)}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText(ch, canvas.width / 2, canvas.height * 0.45);
+    ctx.font = `500 ${Math.round(canvas.height * 0.055)}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillStyle = '#5b6573';
+    ctx.fillText('ымы жазылмаған сөз — әріптеп', canvas.width / 2, canvas.height * 0.8);
+  }
+
+  drawIdle() {
+    const { ctx, canvas } = this;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#7a8594';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 ${Math.round(canvas.height * 0.05)}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText('Танылған мәтін осында ыммен көрсетіледі', canvas.width / 2, canvas.height / 2);
+  }
+}
+
+// =====================================================================================================
+// 11. Дауыс: мәтінді дыбыстау (браузер дауысы) және сөйлеуді тану (Chrome, міндетті емес)
+// =====================================================================================================
+class Speech {
+  constructor() { this.chain = Promise.resolve(); this.asrOn = false; }
+
+  say(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return Promise.resolve();
+    this.chain = this.chain.then(() => this.browserSay(clean)).catch((err) => console.warn('дауыс', err));
+    return this.chain;
+  }
+
+  browserSay(text) {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window)) { resolve(); return; }
+      const voices = speechSynthesis.getVoices();
+      const pick = (prefix) => voices.find((v) => v.lang?.toLowerCase().startsWith(prefix));
+      const voice = pick('kk') || pick('ru') || null;
+      const utter = new SpeechSynthesisUtterance(text);
+      if (voice) utter.voice = voice;
+      utter.lang = voice?.lang || 'kk-KZ';
+      utter.onend = () => resolve();
+      utter.onerror = () => resolve();
+      speechSynthesis.speak(utter);
+    });
+  }
+
+  get voiceInfo() {
+    const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+    if (voices.some((v) => v.lang?.toLowerCase().startsWith('kk'))) return ['ok', 'қазақша'];
+    if (voices.some((v) => v.lang?.toLowerCase().startsWith('ru'))) return ['warn', 'орысша'];
+    return voices.length ? ['warn', 'әдепкі'] : ['warn', 'жоқ'];
+  }
+
+  get asrSupported() { return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition); }
+
+  // Chrome сөйлеуді Google серверінде таниды: интернет керек, дыбыс сол серверге жіберіледі.
+  startASR({ lang, onFinal, onInterim, onState }) {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) throw new Error('Бұл браузерде сөйлеуді тану жоқ (Chrome немесе Edge керек)');
+    const rec = new Recognition();
+    rec.lang = lang;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const res = event.results[i];
+        if (res.isFinal) onFinal?.(res[0].transcript.trim()); else interim += res[0].transcript;
+      }
+      onInterim?.(interim);
+    };
+    rec.onerror = (event) => {
+      onState?.('error', event.error);
+      if (['not-allowed', 'service-not-allowed', 'language-not-supported', 'network'].includes(event.error)) this.asrOn = false;
+    };
+    rec.onend = () => {                               // Chrome үнсіздіктен кейін тоқтайды — қайта қосамыз
+      if (this.asrOn) { try { rec.start(); } catch { /* қайта қосылып жатыр */ } } else onState?.('off');
+    };
+    this.asrOn = true;
+    this.rec = rec;
+    rec.start();
+    onState?.('on');
+  }
+
+  stopASR() { this.asrOn = false; this.rec?.stop(); }
+}
+
+// =====================================================================================================
+// 12. Интерфейс
+// =====================================================================================================
+const state = {
+  mode: 'sign', camera: false, active: false, enrolling: null, stats: null,
+  words: { sign: [], speaker: [] }, vocab: [...DEFAULT_VOCAB], custom: [],
+};
+const store = new Store();
+const speech = new Speech();
+const engine = new Engine(store, {
+  onState: (on) => { state.active = on; renderBadge(); },
+  onResult,
+  onEnrolled,
+  onNotice: (text) => toast(text, 'warn'),
+});
+let vision = null;
+let player = null;
+let toastTimer = 0;
+const kindOf = (mode) => (mode === 'sign' ? 'sign' : 'lip');
+const nameOf = (id) => state.vocab.find((v) => v.id === id)?.kk || id;
+
+function setPill(sel, kind, text, title = '') {
+  const el = $(sel);
+  el.dataset.state = kind;
+  el.textContent = text;
+  el.title = title || text;
+}
+
+function toast(text, kind = 'info') {
+  const el = $('#toast');
+  el.textContent = text;
+  el.dataset.kind = kind;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3800);
+}
+
+const isTyping = (target) => target.closest?.('input, select, textarea, [contenteditable="true"]');
+
+// Екі рет басу арқылы растау (өшіру батырмалары): бірінші басқанда жазуы «Растау» болады.
+function armed(btn, label, action) {
+  if (btn.dataset.armed) {
+    clearTimeout(btn.armTimer);
+    delete btn.dataset.armed;
+    btn.textContent = btn.dataset.text;
+    action();
+    return;
+  }
+  btn.dataset.text = btn.textContent;
+  btn.dataset.armed = '1';
+  btn.textContent = label;
+  btn.armTimer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.text; }, 3000);
+}
+
+// ---------------------------------------------------------------- күй
+function renderStatus() {
+  const kind = kindOf(state.mode);
+  const st = engine.stats(kind);
+  const ready = engine.ready(kind);
+  const what = kind === 'sign' ? 'Ым' : 'Ерін';
+  if (ready) setPill('#st-model', 'ok', `${what}: ${st.phrases} фраза, ${st.templates} үлгі`);
+  else setPill('#st-model', 'warn', `${what} үлгілері аз`, 'Кемінде 2 фразаға 3–5 үлгіден жазыңыз');
+  const [vk, vt] = speech.voiceInfo;
+  setPill('#st-voice', vk, `Дауыс: ${vt}`, vk === 'ok' ? '' : 'Браузерде қазақша дауыс жоқ: орысша немесе әдепкі дауыс қолданылады');
+  if (store.persistent) setPill('#st-store', 'ok', 'Сақтау: осы браузерде', 'Үлгілер осы браузерде (IndexedDB) сақталады');
+  else setPill('#st-store', 'warn', 'Сақталмайды', 'Браузер деректерді сақтауға рұқсат бермеді: бет жабылса, үлгілер өшеді. Файлға сақтап қойыңыз.');
+  $('#callout-sign').hidden = engine.ready('sign');
+  $('#callout-lip').hidden = engine.ready('lip');
+  renderEnroll('sign');
+  renderEnroll('lip');
+  renderData();
+}
+
+function renderBadge() {
+  const badge = $('#live-badge');
+  if (!state.camera) { badge.dataset.state = 'off'; return; }
+  const st = state.stats;
+  const sign = state.mode === 'sign';
+  let kind = 'ready';
+  let text = sign ? 'Дайын: ымды көрсетіңіз' : 'Дайын: сөйлеңіз';
+  if (state.active) {
+    kind = 'active';
+    text = state.enrolling ? '● Үлгі жазылып жатыр' : (sign ? '● Ым жазылып жатыр' : '● Сөйлеп жатыр');
+  } else if (!vision?.ready) {
+    kind = 'hint'; text = 'Нүкте табу жүктелуде…';
+  } else if (st && !sign && !st.face) {
+    kind = 'hint'; text = 'Бет көрінбейді';
+  } else if (st && sign && !st.pose) {
+    kind = 'hint'; text = 'Иықтар көрінбейді — сәл алыстаңыз';
+  } else if (state.enrolling) {
+    kind = 'enroll'; text = sign ? 'Үлгі жазу: ымды көрсетіңіз' : 'Үлгі жазу: фразаны айтыңыз';
+  }
+  badge.dataset.state = kind;
+  badge.textContent = text;
+}
+
+// ---------------------------------------------------------------- мәтін
+function renderText(mode, fresh = false) {
+  const box = $(`#text-${mode}`);
+  const words = state.words[mode];
+  box.replaceChildren(...words.flatMap((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word' + (fresh && i === words.length - 1 ? ' new' : '');
+    span.textContent = w;
+    return i ? [' ', span] : [span];
+  }));
+}
+
+function addWords(mode, text) {
+  state.words[mode].push(text);
+  renderText(mode, true);
+}
+
+const textOf = (mode) => state.words[mode].join(' ');
+
+async function copyText(mode) {
+  const text = textOf(mode);
+  if (!text) { toast('Көшіретін мәтін жоқ'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  toast('Мәтін көшірілді', 'ok');
+}
+
+function act(name, mode) {
+  if (name === 'speak') {
+    const text = textOf(mode);
+    if (text) speech.say(text); else toast('Дыбыстайтын мәтін жоқ');
+  } else if (name === 'copy') {
+    copyText(mode);
+  } else if (name === 'pop') {
+    state.words[mode].pop();
+    renderText(mode);
+  } else if (name === 'clear') {
+    state.words[mode] = [];
+    renderText(mode);
+    renderTop(mode, []);
+    if (mode === 'speaker') player.stop();
+  }
+}
+
+function renderTop(mode, top, rejected = false) {
+  const list = $(`#top-${mode}`);
+  list.classList.toggle('rejected', rejected);
+  if (!top.length) { list.innerHTML = '<li><span class="empty">Әзірге нәтиже жоқ</span></li>'; return; }
+  list.replaceChildren(...top.map((item) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="name"></span><span class="bar"><span></span></span><span class="pct"></span>';
+    $('.name', li).textContent = item.name;
+    $('.bar span', li).style.width = pct(item.p);
+    $('.pct', li).textContent = pct(item.p);
+    return li;
+  }));
+}
+
+function onResult(msg) {
+  if (msg.mode !== state.mode) return;
+  const { mode } = msg;
+  const best = msg.top[0];
+  const threshold = Number($(`#thr-${mode}`).value);
+  const accepted = best && best.id !== BACKGROUND && best.p >= threshold && !msg.far;
+  renderTop(mode, msg.top, !accepted);
+  if (!accepted) {
+    if (msg.far) toast('Түсінбедім: жазылған үлгілерге ұқсамайды. Қайталаңызшы.', 'warn');
+    else if (best?.id === BACKGROUND) toast('Фон қимылы — мәтінге қосылмады');
+    else toast(`Сенімсіз: «${best?.name}» ${pct(best?.p)} — қосылмады`, 'warn');
+    return;
+  }
+  addWords(mode, best.name);
+  if (mode === 'sign' && $('#auto-speak').checked) speech.say(best.name);
+  if (mode === 'speaker') showSigns(best.name);
+}
+
+function showSigns(text) {
+  const items = player.show(text);
+  if (!items.length) toast('Ымға аударатын сөз табылмады');
+  else if (items.some((it) => it.kind === 'spell')) toast('Кейбір сөздің ымы жазылмаған: әріптеп көрсетіледі', 'warn');
+}
+
+// ---------------------------------------------------------------- режим
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.enrolling) setEnroll(state.enrolling, false);
+  state.mode = mode;
+  document.body.dataset.mode = mode;
+  $$('.modes [role="tab"]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.mode === mode)));
+  $('#panel-sign').hidden = mode !== 'sign';
+  $('#panel-speaker').hidden = mode !== 'speaker';
+  vision?.setMode(mode);
+  engine.setMode(mode);
+  state.active = false;
+  renderStatus();
+  renderBadge();
+}
+
+// ---------------------------------------------------------------- камера
+async function startCamera() {
+  const button = $('#btn-camera');
+  button.disabled = true;
+  try {
+    const size = await vision.start($('#camera-select').value || undefined);
+    state.camera = true;
+    engine.aspect = vision.aspect;
+    engine.reset();
+    $('#video-wrap').style.aspectRatio = `${size.width} / ${size.height}`;   // телефонның тік камерасы да толық көрінсін
+    $('#placeholder').hidden = true;
+    button.setAttribute('aria-pressed', 'true');
+    $('.lbl', button).textContent = 'Камераны өшіру';
+    toast(`Камера қосылды: ${size.width}×${size.height}`, 'ok');
+    fillCameras();
+  } catch (err) {
+    const reasons = {
+      NotAllowedError: 'Камераға рұқсат берілмеді: мекенжай жолындағы камера белгісінен рұқсат беріңіз.',
+      NotFoundError: 'Камера табылмады.',
+      NotReadableError: 'Камераны басқа бағдарлама қолданып тұр (Zoom, Teams…).',
+      InsecureContext: 'Бұл браузер камераны ашпайды: файлды Chrome не Edge-те ашыңыз, телефонда — https сілтемесі арқылы.',
+      OverconstrainedError: 'Таңдалған камера ашылмады — басқасын таңдаңыз.',
+    };
+    toast(reasons[err.name] || `Камера ашылмады: ${err.message}`, 'bad');
+  } finally {
+    button.disabled = false;
+    renderBadge();
+  }
+}
+
+function stopCamera() {
+  if (state.enrolling) setEnroll(state.enrolling, false);
+  vision.stop();
+  state.camera = false;
+  state.active = false;
+  engine.reset();
+  $('#placeholder').hidden = false;
+  const button = $('#btn-camera');
+  button.setAttribute('aria-pressed', 'false');
+  $('.lbl', button).textContent = 'Камераны қосу';
+  $('#det-info').textContent = '';
+  $('#fps').textContent = '';
+  renderBadge();
+}
+
+const toggleCamera = () => (state.camera ? stopCamera() : startCamera());
+
+async function fillCameras() {
+  try {
+    const cams = await vision.listCameras();
+    const select = $('#camera-select');
+    const current = select.value;
+    select.replaceChildren(...cams.map((cam, i) => new Option(cam.label || `Камера ${i + 1}`, cam.deviceId)));
+    if (current) select.value = current;
+    select.hidden = cams.length < 2;
+  } catch { /* тізім міндетті емес */ }
+}
+
+function onStats(st) {
+  state.stats = st;
+  const now = performance.now();
+  if (now - (onStats.last || 0) < 300) return;          // экранды секундына ~3 рет жаңарту жеткілікті
+  onStats.last = now;
+  const mark = (ok) => (ok ? '✓' : '–');
+  $('#fps').textContent = `${st.fps.toFixed(1)} кадр/с`;
+  $('#det-info').textContent = state.mode === 'sign' ? `қол: ${st.hands} · дене ${mark(st.pose)}` : `бет ${mark(st.face)}`;
+  renderBadge();
+}
+
+// ---------------------------------------------------------------- үлгі жазу
+function fillSelects() {
+  for (const kind of ['sign', 'lip']) {
+    const select = $(`#label-${kind}`);
+    const current = select.value;
+    const items = state.vocab.filter((v) => kind === 'sign' || v.id !== BACKGROUND);
+    select.replaceChildren(...items.map((v) => { const o = new Option(v.kk, v.id); o.dataset.name = v.kk; return o; }));
+    if (current && items.some((v) => v.id === current)) select.value = current;
+  }
+}
+
+function renderEnroll(kind) {
+  const st = engine.stats(kind);
+  const select = $(`#label-${kind}`);
+  for (const opt of select.options) {
+    const n = st.counts[opt.value] || 0;
+    opt.textContent = `${opt.dataset.name}${n ? ` — ${n}` : ''}`;
+  }
+  $(`#count-${kind}`).textContent = `${st.counts[select.value] || 0} үлгі`;
+  $(`#sum-${kind}`).textContent = st.templates ? `· ${st.phrases} фраза, ${st.templates} үлгі` : '';
+  const on = state.enrolling === kind;
+  const rec = $(`#rec-${kind}`);
+  rec.setAttribute('aria-pressed', String(on));
+  $('.lbl', rec).textContent = on ? '■ Тоқтату' : '● Үлгі жазу';
+  select.disabled = on;
+}
+
+function setEnroll(kind, on) {
+  if (on) {
+    if (!state.camera) { toast('Алдымен камераны қосыңыз', 'warn'); return; }
+    engine.startEnroll(kind, $(`#label-${kind}`).value);      // нүкте табу әлі жүктелсе — кадрлар келгенде жазыла бастайды
+    state.enrolling = kind;
+    toast(kind === 'sign'
+      ? 'Ымды 3–5 рет көрсетіңіз: әр ымнан кейін қолды төмен түсіріңіз'
+      : 'Фразаны 3–5 рет, арасында үзіліс жасап айтыңыз', 'ok');
+  } else {
+    engine.stopEnroll();
+    state.enrolling = null;
+  }
+  state.active = false;
+  renderEnroll(kind);
+  renderBadge();
+}
+
+function onEnrolled(msg) {
+  renderStatus();
+  const name = nameOf(msg.label);
+  toast(msg.undone ? `Өшірілді: «${name}» (${msg.count} үлгі қалды)` : `Үлгі сақталды: «${name}» — ${msg.count}`, 'ok');
+}
+
+async function undo(kind) {
+  const label = $(`#label-${kind}`).value;
+  if (!(await engine.undo(kind, label))) toast(`«${nameOf(label)}» үшін өшіретін үлгі жоқ`);
+}
+
+// ---------------------------------------------------------------- сөздік және деректер
+async function saveCustom() {
+  try { await store.setMeta('custom', state.custom); } catch (err) { console.warn('сөздік сақталмады', err); }
+}
+
+function addCustom(id, kk) {
+  if (state.vocab.some((v) => v.id === id)) return;
+  const entry = { id, kk, ru: '' };
+  state.custom.push(entry);
+  state.vocab.push(entry);
+}
+
+function selectPhrase(id) {
+  $('#label-sign').value = id;
+  if (id !== BACKGROUND) $('#label-lip').value = id;
+  renderEnroll('sign');
+  renderEnroll('lip');
+}
+
+async function addPhrase(text) {
+  const kk = text.trim().replace(/\s+/g, ' ');
+  const key = wordsOf(kk).join(' ');
+  if (!key) { toast('Фразада әріп болуы керек', 'warn'); return false; }
+  const same = state.vocab.find((v) => wordsOf(v.kk).join(' ') === key);
+  if (same) { selectPhrase(same.id); toast(`«${same.kk}» сөздікте бар`, 'warn'); return false; }
+  const id = `u_${newId()}`;
+  addCustom(id, kk);
+  await saveCustom();
+  rebuildIndex();
+  fillSelects();
+  selectPhrase(id);
+  renderStatus();
+  toast(`Сөздікке қосылды: «${kk}»`, 'ok');
+  return true;
+}
+
+async function removePhrase(id, alsoPhrase) {
+  const n = await engine.removeLabel(id);
+  if (alsoPhrase) {
+    state.custom = state.custom.filter((c) => c.id !== id);
+    state.vocab = state.vocab.filter((v) => v.id !== id);
+    await saveCustom();
+    rebuildIndex();
+    fillSelects();
+  }
+  renderStatus();
+  toast(alsoPhrase ? `«${nameOf(id)}» сөздіктен алынды` : `«${nameOf(id)}»: ${n} үлгі өшірілді`, 'ok');
+}
+
+function renderData() {
+  const sign = engine.stats('sign').counts;
+  const lip = engine.stats('lip').counts;
+  const list = $('#vocab-list');
+  list.replaceChildren(...state.vocab.map((v) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="name"></span><span class="n"></span><button class="btn small danger" type="button"></button>';
+    const ns = sign[v.id] || 0, nl = lip[v.id] || 0;
+    $('.name', li).textContent = v.kk;
+    $('.n', li).textContent = `ым ${ns} · ерін ${nl}`;
+    const btn = $('button', li);
+    const custom = state.custom.some((c) => c.id === v.id);
+    if (ns + nl) {
+      btn.textContent = 'Өшіру';
+      btn.title = 'Осы фразаның барлық үлгісін өшіру';
+      btn.addEventListener('click', () => armed(btn, 'Растау', () => removePhrase(v.id, false)));
+    } else if (custom) {
+      btn.textContent = 'Алып тастау';
+      btn.title = 'Фразаны сөздіктен алып тастау';
+      btn.addEventListener('click', () => armed(btn, 'Растау', () => removePhrase(v.id, true)));
+    } else {
+      btn.hidden = true;
+    }
+    return li;
+  }));
+  $('#sum-data').textContent = `· ${state.vocab.length} фраза, ${engine.samples.length} үлгі`;
+}
+
+function encodeSample(s) {
+  const out = { uid: s.uid, kind: s.kind, label: s.label, created: s.created, aspect: s.aspect, n: s.n, t: toB64(s.t) };
+  for (const f of Object.keys(FIELDS[s.kind])) out[f] = toB64(s[f]);
+  return out;
+}
+
+function decodeSample(o) {
+  if (!o || !FIELDS[o.kind] || typeof o.label !== 'string' || !Number.isInteger(o.n) || o.n < 2) return null;
+  const s = {
+    uid: String(o.uid || newId()), kind: o.kind, label: o.label, created: Number(o.created) || Date.now(),
+    aspect: Number(o.aspect) || 16 / 9, n: o.n, t: fromB64(o.t, Float32Array),
+  };
+  if (s.t.length !== s.n) return null;
+  for (const [f, dim] of Object.entries(FIELDS[o.kind])) {
+    s[f] = fromB64(o[f], Int16Array);
+    if (s[f].length !== s.n * dim) return null;
+  }
+  return s;
+}
+
+function exportData() {
+  if (!engine.samples.length) { toast('Сақтайтын үлгі әлі жоқ', 'warn'); return; }
+  const data = { app: 'surdo-ai', version: 1, exported: new Date().toISOString(), vocab: state.custom, samples: engine.samples.map(encodeSample) };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `surdo_ai_ulgiler_${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`${engine.samples.length} үлгі файлға сақталды`, 'ok');
+}
+
+async function importData(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { toast('Файл оқылмады: JSON емес', 'bad'); return; }
+  if (data?.app !== 'surdo-ai' || !Array.isArray(data.samples)) { toast('Бұл Сурдо-AI үлгілер файлы емес', 'bad'); return; }
+  for (const v of Array.isArray(data.vocab) ? data.vocab : []) {
+    if (v && typeof v.id === 'string' && typeof v.kk === 'string' && v.kk.trim()) addCustom(v.id, v.kk.trim());
+  }
+  const have = new Set(engine.samples.map((s) => s.uid));
+  const fresh = [];
+  let bad = 0;
+  for (const o of data.samples) {
+    let s = null;
+    try { s = decodeSample(o); } catch { s = null; }
+    if (!s) { bad += 1; continue; }
+    if (have.has(s.uid)) continue;
+    have.add(s.uid);
+    fresh.push(s);
+    if (!state.vocab.some((v) => v.id === s.label)) addCustom(s.label, s.label);
+  }
+  await saveCustom();
+  try {
+    await engine.addMany(fresh);
+  } catch (err) {
+    toast(`Үлгілер сақталмады: ${err.message || err}`, 'bad');
+    return;
+  }
+  rebuildIndex();
+  fillSelects();
+  renderStatus();
+  toast(`Жүктелді: ${fresh.length} жаңа үлгі${bad ? `, ${bad} қате жазба өткізілді` : ''}`, fresh.length ? 'ok' : 'warn');
+}
+
+async function wipeAll() {
+  const n = await engine.clearAll();
+  renderStatus();
+  toast(`${n} үлгі өшірілді`, 'ok');
+}
+
+// ---------------------------------------------------------------- сөйлеуді тану (міндетті емес)
+function toggleASR(on) {
+  if (!on) { speech.stopASR(); $('#asr-interim').textContent = ''; return; }
+  const lang = $('#asr-lang').value;
+  const hints = {
+    'not-allowed': 'Микрофонға рұқсат берілмеді',
+    'language-not-supported': 'Бұл тіл танылмайды — «орысша» таңдап көріңіз',
+    network: 'Интернет жоқ: сөйлеуді тану Google серверінде жүреді',
+    'no-speech': 'Дауыс естілмеді',
+  };
+  try {
+    speech.startASR({
+      lang,
+      onFinal: (text) => {
+        if (!text) return;
+        $('#asr-interim').textContent = '';
+        addWords('speaker', text);
+        showSigns(text);
+      },
+      onInterim: (text) => { $('#asr-interim').textContent = text; },
+      onState: (s, err) => {
+        if (s === 'error' && err !== 'no-speech' && err !== 'aborted') toast(`Сөйлеуді тану: ${hints[err] || err}`, 'warn');
+        if (s === 'off') $('#asr-toggle').checked = false;
+      },
+    });
+    toast(`Тыңдап тұрмын (${lang === 'kk-KZ' ? 'қазақша' : 'орысша'})`, 'ok');
+  } catch (err) {
+    $('#asr-toggle').checked = false;
+    toast(err.message, 'warn');
+  }
+}
+
+// ---------------------------------------------------------------- оқиғаларды байлау
+function bindUI() {
+  $$('.modes [role="tab"]').forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
+  $('#btn-camera').addEventListener('click', toggleCamera);
+  $('#btn-camera-big').addEventListener('click', startCamera);
+  $('#camera-select').addEventListener('change', async () => { if (state.camera) { stopCamera(); await startCamera(); } });
+  $('#chk-overlay').addEventListener('change', (e) => { vision.overlay = e.target.checked; });
+  $('#chk-mirror').addEventListener('change', (e) => $('#video-wrap').classList.toggle('mirror', e.target.checked));
+  for (const mode of ['sign', 'speaker']) {
+    const range = $(`#thr-${mode}`);
+    range.addEventListener('input', () => { $(`#thr-${mode}-out`).textContent = pct(range.value); });
+  }
+  $$('[data-act]').forEach((btn) => btn.addEventListener('click', () => act(btn.dataset.act, btn.dataset.target)));
+  $('#btn-replay').addEventListener('click', () => player.replay());
+  $('#speed').addEventListener('change', (e) => { player.speed = Number(e.target.value); });
+  $('#t2s-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('#t2s-input').value.trim();
+    if (text) showSigns(text);
+  });
+  for (const kind of ['sign', 'lip']) {
+    $(`#rec-${kind}`).addEventListener('click', () => setEnroll(kind, state.enrolling !== kind));
+    $(`#undo-${kind}`).addEventListener('click', () => undo(kind));
+    $(`#label-${kind}`).addEventListener('change', () => renderEnroll(kind));
+  }
+  $('#add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await addPhrase($('#add-input').value)) $('#add-input').value = '';
+  });
+  $('#btn-export').addEventListener('click', exportData);
+  $('#file-import').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) await importData(file);
+  });
+  $('#btn-wipe').addEventListener('click', (e) => armed(e.currentTarget, 'Растау: бәрін өшіру', wipeAll));
+  const asr = $('#asr-toggle');
+  if (!speech.asrSupported) {
+    asr.disabled = true;
+    asr.parentElement.title = 'Бұл браузерде сөйлеуді тану жоқ (Chrome немесе Edge керек)';
+  }
+  asr.addEventListener('change', (e) => toggleASR(e.target.checked));
+  $('#asr-lang').addEventListener('change', () => { if (asr.checked) { speech.stopASR(); setTimeout(() => toggleASR(true), 300); } });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+    const keys = {
+      Digit1: () => setMode('sign'),
+      Digit2: () => setMode('speaker'),
+      KeyK: toggleCamera,
+      KeyR: () => { const kind = kindOf(state.mode); setEnroll(kind, state.enrolling !== kind); },
+      KeyS: () => act('speak', state.mode),
+      KeyC: () => act('clear', state.mode),
+      Backspace: () => act('pop', state.mode),
+    };
+    if (keys[e.code]) { e.preventDefault(); keys[e.code](); }
+  });
+}
+
+// ---------------------------------------------------------------- іске қосу
+async function init() {
+  vision = new Vision({
+    video: $('#video'),
+    canvas: $('#overlay'),
+    onFrame: (ev) => engine.frame(ev),
+    onStats,
+    onDelegate: (name, ms) => {
+      setPill('#st-vision', 'ok', `Нүкте табу: ${name}`);
+      toast(`GPU баяу болды (${Math.round(ms)} мс/кадр) — CPU-ға ауыстым`, 'warn');
+    },
+  });
+  player = new SignPlayer({ canvas: $('#avatar'), caption: $('#signer-caption'), getAnim: (id) => engine.animation(id) });
+  bindUI();
+  renderTop('sign', []);
+  renderTop('speaker', []);
+  setPill('#st-vision', 'wait', 'Нүкте табу: жүктелуде…', 'Алғаш ашқанда интернеттен шамамен 30 МБ жүктеледі, кейін браузер кэшінен алынады');
+  const loading = vision.load();                              // модельдер жүктелгенше үлгілерді оқимыз
+  loading.catch(() => {});                                    // қатесі төменде көрсетіледі
+  await store.open();
+  try {
+    state.custom = ((await store.getMeta('custom')) || []).filter((c) => c && c.id && c.kk);
+  } catch { state.custom = []; }
+  state.vocab = [...DEFAULT_VOCAB, ...state.custom.filter((c) => !DEFAULT_VOCAB.some((v) => v.id === c.id))];
+  rebuildIndex();
+  fillSelects();
+  try { await engine.load(); } catch (err) { console.warn('үлгілер оқылмады', err); }
+  renderStatus();
+  if (!engine.ready('sign')) $('#enroll-sign').open = true;
+  if (!engine.ready('lip')) $('#enroll-lip').open = true;
+  window.speechSynthesis?.addEventListener?.('voiceschanged', renderStatus);
+  try {
+    const delegate = await loading;
+    setPill('#st-vision', 'ok', `Нүкте табу: ${delegate}`);
+  } catch (err) {
+    setPill('#st-vision', 'bad', 'Нүкте табу: қате', String(err?.message || err));
+    toast('MediaPipe жүктелмеді: интернетті тексеріп, бетті қайта ашыңыз', 'bad');
+  }
+  renderBadge();
+}
+
+// Тексеру мен баптау үшін (әзірлеушінің консолі): window.surdo
+window.surdo = { engine, store, translate, signFeatures, lipFeatures, dtw, resample, TemplateMatcher, LipSegmenter, SignSegmenter };
+init();
+</script>
+</body>
+</html>
