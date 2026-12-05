@@ -2275,6 +2275,7 @@ async function accApply(){
     if (appl.has(x.id)) continue;
     const o = await accOpen(s.k, x.c); appl.add(x.id);
     if (!o || !UBT[o.t] || !o.rec || o.rec.st !== 'done' || !Array.isArray(o.rec.ans)) continue;
+    if (U.id === o.t && U.rec && U.rec.st === 'started'){ appl.delete(x.id); continue; }   // being taken here right now: later
     const cur = ubtRec(o.t);
     if (cur && cur.st === 'done') continue;          // one attempt per test: the first finished one stays
     store.set(ubtKey(o.t), Object.assign(o.rec, { sent: true, rid: x.id })); n++;
