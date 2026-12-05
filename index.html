@@ -86,7 +86,7 @@ b{font-weight:600}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px}
 .fields.one{grid-template-columns:minmax(0,1fr)}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
-input[type=text],input[type=number]{width:100%;min-width:0;font:500 1rem var(--f-sans);color:var(--ink);background:var(--bg);
+input[type=text],input[type=number],input[type=password]{width:100%;min-width:0;font:500 1rem var(--f-sans);color:var(--ink);background:var(--bg);
   border:1.5px solid var(--line);border-radius:var(--r-sm);padding:12px 14px}
 input[type=number]{font-family:var(--f-mono)}
 input[readonly]{opacity:.8}
@@ -373,6 +373,25 @@ body.testing #camdot{bottom:calc(98px + env(safe-area-inset-bottom));width:58px;
 .uf-n small{font:600 .78rem/1 var(--f-mono);color:var(--ink-2)}
 .uf-d{font-size:.93rem;line-height:1.45;display:flex;flex-direction:column;gap:3px;min-width:0}
 .uf-d b{font-size:.86rem;color:var(--ok)}
+/* ҰБТ accounts */
+.acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:var(--r-sm)}
+.acc-tabs button{border:0;background:transparent;font:600 .96rem/1.2 var(--f-sans);color:var(--ink-2);padding:11px 8px;border-radius:calc(var(--r-sm) - 2px);cursor:pointer;min-height:44px}
+.acc-tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.acc-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.acc-f{display:flex;flex-direction:column;gap:12px}
+.acc-show{display:flex;gap:10px;align-items:center;font-size:.92rem;color:var(--ink-2);cursor:pointer;min-height:32px}
+.acc-show input{width:20px;height:20px;margin:0;accent-color:var(--brand)}
+.acc-top{display:flex;align-items:center;gap:12px}
+.acc-ava{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--c5s);color:var(--c5);font:700 1rem/1 var(--f-sans)}
+.acc-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-who b{overflow-wrap:anywhere}
+.acc-hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.acc-hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;background:var(--bg);border-radius:var(--r-sm);padding:12px 14px}
+.ah-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ah-s{text-align:right;font:700 1.05rem/1.2 var(--f-mono);color:var(--ok)} .ah-s.warn{color:var(--warn)}
+.ah-s small{display:block;font:600 .8rem/1.3 var(--f-sans);color:var(--ink-2)}
+.acc-hist .btn{grid-column:1 / -1}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--brand);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
 /* test screen */
 .ubar .brand{letter-spacing:.06em}
@@ -2119,9 +2138,9 @@ WHY.cam = '3 ескерту алды (жан-жағына қарау, сөйле
    official table. Results go to the teacher's page through the same live channel.
    ===================================================================== */
 const U = { id: '', d: null, rec: null, tick: 0, seg: 0, saveN: 0, sendState: null, fresh: false, rvAll: false, ctxOpen: true };
-function ubtKey(id){ return 'damu_ubt_' + UBT[id].id; }
-function ubtRec(id){ const r = store.get(ubtKey(id), null); return r && typeof r === 'object' && r.st && Array.isArray(r.ans) ? r : null; }
-function ubtSave(id, rec){ id = id || U.id; rec = rec || U.rec; if (id && rec) store.set(ubtKey(id), rec); }
+function ubtKey(id){ return ACC.ses ? 'damu_ubt_' + UBT[id].id + '_' + ACC.ses.h.slice(0, 16) : null; }   // per account (see ҰБТ ACCOUNTS)
+function ubtRec(id){ const k = ubtKey(id); if (!k) return null; const r = store.get(k, null); return r && typeof r === 'object' && r.st && Array.isArray(r.ans) ? r : null; }
+function ubtSave(id, rec){ id = id || U.id; rec = rec || U.rec; const k = id && ubtKey(id); if (k && rec) store.set(k, rec); }
 function ubtPartOf(d, n){ return d.parts.find(p => n >= p.from && n <= p.to); }
 function ubtMax(d){ return d.q.reduce((a, q) => a + ubtPartOf(d, q.n).pts, 0); }
 function ubtTag(t){ return { one: 'Бір жауап', ctx: 'Контекстік', match: 'Сәйкестендіру', multi: 'Бірнеше жауап' }[t]; }
@@ -2165,11 +2184,281 @@ function ubtPartsSums(d, pts){ return d.parts.map(p => { let g = 0; for (let n =
 function ubtPartsLine(id, s){ const d = UBT[id]; if (!d || !s) return ''; return ubtPartsSums(d, String(s).split('')).map(x => x.p.n + ' ' + x.got + '/' + x.max).join(' · '); }
 function tshort(t){ return (TESTS[t] || UBT[t] || {}).short || t; }
 
+/* =====================================================================
+   ҰБТ ACCOUNTS — a student registers once (login + password) and then sees every ҰБТ test they
+   have taken, with its result and the mistakes review, on this or any other device.
+   There is no server of our own:
+   - the browser derives two keys from the password (PBKDF2, a salt per account): one encrypts the
+     student's data (AES-GCM), the other is a token the sync job checks (only its SHA-256 is stored);
+   - the registration and every finished test are posted to an ntfy topic, already encrypted;
+   - a GitHub Action (.github/workflows/ubt-accounts.yml, every 5 minutes) copies them into the
+     repo's `data` branch, one file per account: acc/<SHA-256 of the login>.json;
+   - the site reads that file from raw.githubusercontent.com and opens it with the password.
+   Without the password the files cannot be read, and a forgotten password cannot be restored.
+   The device keeps its own copy, so the student sees the result here at once, even offline;
+   whatever the sync job has not stored yet is sent again on a later visit.
+   ===================================================================== */
+const ACC = {
+  topic: 'damu-acc-qi8tnzd483nyclyq0c',
+  raw: 'https://raw.githubusercontent.com/orazkhanuly95-glitch/damu-test/data/acc/',
+  iter: 200000, LATE: 2 * 3600e3,          // ntfy keeps a message 12 h; after 2 h unstored it is sent again
+  ses: null, tab: 'in', busy: false, conflict: false, lastSync: 0, syncing: null
+};
+const accTE = new TextEncoder();
+const accHex = u => Array.from(new Uint8Array(u), b => b.toString(16).padStart(2, '0')).join('');
+const accB64 = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); };
+async function accSha(s){ return accHex(await crypto.subtle.digest('SHA-256', accTE.encode(s))); }
+function accNorm(v){ return String(v || '').trim().toLowerCase().replace(/\s+/g, ''); }
+function accLoginOk(l){ return /^[a-z0-9а-яёәғқңөұүһі_.-]{3,24}$/.test(l); }
+function accHash(login){ return accSha('damu-acc|' + login); }
+async function accKeys(pass, salt){
+  const base = await crypto.subtle.importKey('raw', accTE.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64(salt), iterations: ACC.iter, hash: 'SHA-256' }, base, 512));
+  const tok = accHex(bits.slice(32));
+  return { k: accB64(bits.slice(0, 32)), tok: tok, ver: await accSha(tok) };
+}
+function accAes(k){ return crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function accSeal(k, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, await accAes(k), accTE.encode(JSON.stringify(obj)));
+  return accB64(iv) + '.' + accB64(ct);
+}
+async function accOpen(k, s){
+  try {
+    const p = String(s).split('.'), pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(p[0]) }, await accAes(k), b64(p[1]));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch(e){ return null; }
+}
+/* this device's copy of an account: { s, ver, p, recs: [{ id, c, at, sent }], regSent, remote, appl: [ids] } */
+function accLocal(h){ h = h || (ACC.ses && ACC.ses.h); const L = h ? store.get('damu_acc_' + h, null) : null; return L && L.ver && Array.isArray(L.recs) ? L : null; }
+function accKeep(L, h){ store.set('damu_acc_' + (h || ACC.ses.h), L); }
+/* the server's copy (the data branch): { data } | { missing } | { net } */
+async function accFetch(h){
+  try {
+    const r = await fetch(ACC.raw + h + '.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) return { missing: true };
+    if (!r.ok) return { net: true };
+    const d = await r.json();
+    return d && d.ver && d.s && Array.isArray(d.recs) ? { data: d } : { missing: true };
+  } catch(e){ return { net: true }; }
+}
+function accPost(obj){
+  const once = () => fetch(LIVE.url + ACC.topic, { method: 'POST', body: JSON.stringify(obj), keepalive: true }).then(x => x.ok).catch(() => false);
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  return once().then(ok => ok || wait(1500).then(once)).then(ok => ok || wait(4000).then(once));
+}
+(function(){   // the signed-in student on this device
+  const s = store.get('damu_acc', null);
+  ACC.ses = s && s.h && s.k && s.tok && accLocal(s.h) ? s : null;
+})();
+function accSetSession(s){ ACC.ses = s; ACC.conflict = false; ACC.lastSync = 0; store.set('damu_acc', s); }
+function accLogout(){ ubtStop(); ACC.ses = null; ACC.conflict = false; store.set('damu_acc', null); ACC.tab = 'in'; toast('Аккаунттан шықтыңыз'); route(); }
+
+/* finished tests → the account: encrypted on this device, then posted for the sync job */
+async function accRecord(id, r){
+  const s = ACC.ses, L = accLocal(); if (!s || !L || !window.crypto || !crypto.subtle) return;
+  if (!r.rid){ r.rid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); ubtSave(id, r); }
+  if (L.recs.some(x => x.id === r.rid)) return;
+  const rec = JSON.parse(JSON.stringify(r)); delete rec.sent;
+  const x = { id: r.rid, c: await accSeal(s.k, { t: id, uid: UBT[id].id, rec: rec }), at: Date.now(), sent: 0 };
+  const L2 = accLocal(); if (!L2 || L2.recs.some(y => y.id === x.id)) return;
+  L2.recs.push(x); L2.appl = (L2.appl || []).concat(x.id); accKeep(L2, s.h);
+  if (await accPost({ op: 'rec', h: s.h, k: s.tok, id: x.id, c: x.c })){
+    const L3 = accLocal(s.h); const y = L3 && L3.recs.find(z => z.id === x.id); if (y){ y.sent = Date.now(); accKeep(L3, s.h); }
+  }
+}
+/* records from the account that this device has not got yet → the per-account test records */
+async function accApply(){
+  const s = ACC.ses, L = accLocal(); if (!s || !L) return 0;
+  const appl = new Set(L.appl || []); let n = 0;
+  for (const x of L.recs){
+    if (appl.has(x.id)) continue;
+    const o = await accOpen(s.k, x.c); appl.add(x.id);
+    if (!o || !UBT[o.t] || !o.rec || o.rec.st !== 'done' || !Array.isArray(o.rec.ans)) continue;
+    const cur = ubtRec(o.t);
+    if (cur && cur.st === 'done') continue;          // one attempt per test: the first finished one stays
+    store.set(ubtKey(o.t), Object.assign(o.rec, { sent: true, rid: x.id })); n++;
+  }
+  const L2 = accLocal(); if (L2){ L2.appl = Array.from(appl); accKeep(L2, s.h); }
+  return n;
+}
+/* results this device had before accounts existed: taken over when the name matches */
+async function accClaimOld(){
+  const s = ACC.ses; if (!s) return;
+  const me = clean(s.name).toLowerCase();
+  for (const id of UBT_ORDER){
+    const k0 = 'damu_ubt_' + UBT[id].id, old = store.get(k0, null);
+    if (!old || !old.st || !Array.isArray(old.ans) || old.claimed || clean(old.name).toLowerCase() !== me || ubtRec(id)) continue;
+    const r = Object.assign({}, old); store.set(ubtKey(id), r); old.claimed = s.h.slice(0, 16); store.set(k0, old);
+    if (r.st === 'done') await accRecord(id, r);
+  }
+}
+/* compare with the server: take new records, send again what it has not stored */
+function accSync(force){
+  const s = ACC.ses; if (!s || ACC.syncing) return ACC.syncing || Promise.resolve(0);
+  if (!force && Date.now() - ACC.lastSync < 60000) return Promise.resolve(0);
+  ACC.lastSync = Date.now();
+  ACC.syncing = (async () => {
+    const R = await accFetch(s.h); if (R.net || ACC.ses !== s) return 0;
+    const L = accLocal(s.h); if (!L) return 0;
+    const D = R.data, now = Date.now();
+    if (D && D.ver !== L.ver){ ACC.conflict = true; return 0; }
+    if (!D){ if (!L.regSent || now - L.regSent > ACC.LATE){ if (await accPost({ op: 'reg', h: s.h, s: L.s, v: L.ver, p: L.p })) L.regSent = now; } }
+    else {
+      L.remote = true;
+      D.recs.forEach(y => { if (!L.recs.some(x => x.id === y.id)) L.recs.push({ id: y.id, c: y.c, at: y.at, sent: 1 }); });
+    }
+    for (const x of L.recs){
+      if (D && D.recs.some(y => y.id === x.id)){ if (!x.sent) x.sent = 1; continue; }
+      if (D && x.sent && now - x.sent <= ACC.LATE) continue;
+      if (!D && x.sent && now - x.sent <= ACC.LATE) continue;
+      if (await accPost({ op: 'rec', h: s.h, k: s.tok, id: x.id, c: x.c })) x.sent = now;
+    }
+    accKeep(L, s.h);
+    return accApply();
+  })().finally(() => { ACC.syncing = null; });
+  return ACC.syncing;
+}
+window.addEventListener('online', () => { if (ACC.ses) accSync(true); });
+
+/* ---------- sign in / register ---------- */
+function accErr(msg){ const el = $('#a_err'); if (el) el.innerHTML = msg ? '<div class="note bad" role="alert">' + msg + '</div>' : ''; }
+function accBusy(on, label){
+  ACC.busy = on; const b = $('#a_go'); if (!b) return;
+  b.disabled = on; if (on){ b.dataset.l = b.textContent; b.textContent = label; } else if (b.dataset.l) b.textContent = b.dataset.l;
+}
+const ACC_NOCRYPTO = 'Бұл браузер тіркелуді қолдамайды. Chrome, Safari немесе басқа жаңа браузерден ашыңыз.';
+async function accRegister(){
+  if (ACC.busy) return;
+  const name = clean($('#a_name').value), login = accNorm($('#a_login').value), pass = $('#a_pass').value, pass2 = $('#a_pass2').value;
+  if (name.length < 5 || name.split(' ').length < 2) return accErr('Аты-жөніңізді толық жазыңыз (аты мен тегі).');
+  if (!accLoginOk(login)) return accErr('Логин 3–24 таңбадан тұрсын: әріп, сан, «_», «.» немесе «-», бос орынсыз.');
+  if (pass.length < 6) return accErr('Құпиясөз кемінде 6 таңба болсын.');
+  if (pass !== pass2) return accErr('Құпиясөздер сәйкес келмейді. Қайта жазыңыз.');
+  if (!window.crypto || !crypto.subtle) return accErr(ACC_NOCRYPTO);
+  accErr(''); accBusy(true, 'Тіркеліп жатыр…');
+  try {
+    const h = await accHash(login), R = await accFetch(h);
+    if (R.net) return accErr('Интернетке қосылу мүмкін болмады. Байланысты тексеріп, қайталаңыз.');
+    if (R.data || accLocal(h)) return accErr('Бұл логин бос емес. Басқа логин ойлап табыңыз.');
+    const s = accB64(crypto.getRandomValues(new Uint8Array(16))), K = await accKeys(pass, s);
+    const L = { s: s, ver: K.ver, p: await accSeal(K.k, { name: name, login: login, at: Date.now() }), recs: [], regSent: 0, remote: false, appl: [] };
+    accKeep(L, h);
+    accSetSession({ h: h, login: login, name: name, k: K.k, tok: K.tok });
+    if (await accPost({ op: 'reg', h: h, s: L.s, v: L.ver, p: L.p })){ const L2 = accLocal(h); if (L2){ L2.regSent = Date.now(); accKeep(L2, h); } }
+    await accClaimOld();
+    toast('Тіркелдіңіз! Енді тест тапсыра аласыз');
+    ACC.busy = false; route();
+  } finally { accBusy(false); }
+}
+async function accLogin(){
+  if (ACC.busy) return;
+  const login = accNorm($('#a_login').value), pass = $('#a_pass').value;
+  if (!login || !pass) return accErr('Логин мен құпиясөзді жазыңыз.');
+  if (!window.crypto || !crypto.subtle) return accErr(ACC_NOCRYPTO);
+  accErr(''); accBusy(true, 'Тексеріліп жатыр…');
+  try {
+    const h = await accHash(login), L = accLocal(h), R = await accFetch(h);
+    let A = R.data || L, K = A ? await accKeys(pass, A.s) : null, conflict = false;
+    if (A && K.ver !== A.ver && R.data && L && L.ver !== R.data.ver){
+      // someone else registered this login first; this device's own account still opens here
+      const K2 = await accKeys(pass, L.s); if (K2.ver === L.ver){ A = L; K = K2; conflict = true; }
+    }
+    if (!A) return accErr(R.net ? 'Интернетке қосылу мүмкін болмады. Байланысты тексеріп, қайталаңыз.'
+      : 'Мұндай логин табылмады. Тіркелмеген болсаңыз, «Тіркелу» бөлімін ашыңыз. Басқа құрылғыда жаңа ғана тіркелсеңіз, 5–15 минуттан соң қайталаңыз.');
+    if (K.ver !== A.ver) return accErr('Құпиясөз қате. Қайта жазып көріңіз.');
+    const prof = await accOpen(K.k, A.p) || {};
+    const L2 = L && L.ver === A.ver ? L : { s: A.s, ver: A.ver, p: A.p, recs: [], regSent: Date.now(), remote: !!R.data, appl: [] };
+    accKeep(L2, h);
+    accSetSession({ h: h, login: login, name: prof.name || login, k: K.k, tok: K.tok });
+    ACC.conflict = conflict;
+    if (!conflict) await accSync(true);
+    await accClaimOld();
+    toast('Қош келдіңіз, ' + (prof.name || login).split(' ')[0] + '!');
+    ACC.busy = false; route();
+  } finally { accBusy(false); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const a = b.dataset.acc;
+  if (a === 'in' || a === 'up'){ if (ACC.busy) return; ACC.tab = a; const p = $('#accp'); if (p){ p.outerHTML = accPanel(); const f = $('#accp input'); if (f) f.focus(); } return; }
+  if (a === 'login') return accLogin();
+  if (a === 'reg') return accRegister();
+  if (a === 'out') return accLogout();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#accp input')) return;
+  e.preventDefault(); ACC.tab === 'up' ? accRegister() : accLogin();
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'a_show') return;
+  $$('#accp input.pw').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });
+});
+function accPanel(){
+  const up = ACC.tab === 'up';
+  const f = (id, lbl, attrs, help) => '<div class="field"><label class="lbl" for="' + id + '">' + lbl + '</label><input id="' + id + '" ' + attrs + '>' + (help ? '<span class="hint">' + help + '</span>' : '') + '</div>';
+  const pw = (id, lbl, ac, help) => f(id, lbl, 'type="password" class="pw" autocomplete="' + ac + '" maxlength="64"', help);
+  return '<section class="sheet accp" id="accp"><div><p class="eyebrow">ҰБТ аккаунты</p><h2 class="h2">' + (up ? 'Тіркелу' : 'Аккаунтқа кіру') + '</h2></div>' +
+    '<p class="hint">Тест тапсыру үшін тіркеліп, логин мен құпиясөзбен кіресіз. Тапсырған тесттеріңіздің нәтижесі мен қатемен жұмысы аккаунтыңызда сақталады: қайта кіргенде, басқа телефоннан кірсеңіз де көресіз.</p>' +
+    '<div class="acc-tabs" role="tablist"><button type="button" role="tab" data-acc="in" aria-selected="' + !up + '">Кіру</button><button type="button" role="tab" data-acc="up" aria-selected="' + up + '">Тіркелу</button></div>' +
+    '<div class="acc-f">' +
+    (up ? f('a_name', 'Аты-жөніңіз', 'type="text" autocomplete="name" maxlength="60" placeholder="Аты мен тегі"', 'Мұғалім нәтижеңізді осы атпен көреді.') : '') +
+    f('a_login', 'Логин', 'type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24"' + (up ? ' placeholder="мысалы: aruzhan_10v"' : ''), up ? '3–24 таңба: әріп, сан, «_», «.» немесе «-», бос орынсыз.' : '') +
+    pw('a_pass', 'Құпиясөз', up ? 'new-password' : 'current-password', up ? 'Кемінде 6 таңба.' : '') +
+    (up ? pw('a_pass2', 'Құпиясөзді қайталаңыз', 'new-password') : '') +
+    '<label class="acc-show"><input type="checkbox" id="a_show"> Құпиясөзді көрсету</label>' +
+    (up ? '<div class="note warn">Логин мен құпиясөзді жазып алыңыз. Құпиясөзді ұмытсаңыз, оны қалпына келтіру мүмкін емес.</div>' : '') +
+    '<div id="a_err"></div>' +
+    '<button type="button" class="btn primary big" id="a_go" data-acc="' + (up ? 'reg' : 'login') + '">' + (up ? 'Тіркелу' : 'Кіру') + '</button>' +
+    '</div></section>';
+}
+/* ---------- signed in: who, and the tests taken ---------- */
+function accDate(t){ const d = new Date(t || 0), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
+function accMe(){
+  const s = ACC.ses, L = accLocal() || { recs: [] };
+  const ini = s.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const rows = UBT_ORDER.map(id => ({ id: id, d: UBT[id], r: ubtRec(id) })).filter(x => x.r).map(x => {
+    const max = ubtMax(x.d);
+    if (x.r.st === 'done'){
+      const pct = Math.round(x.r.score / max * 100);
+      return '<li><div class="ah-t"><b>' + esc(x.d.title) + '</b><span class="hint">' + accDate(x.r.end) + ' · ' + dur(x.r.secs) + '</span></div>' +
+        '<div class="ah-s">' + x.r.score + ' / ' + max + '<small>' + pct + '%</small></div>' +
+        '<a class="btn sm" href="#' + x.id + '">Нәтиже және қатемен жұмыс</a></li>';
+    }
+    const n = x.d.q.filter((q, k) => uSome(q, x.r.ans[k])).length;
+    return '<li><div class="ah-t"><b>' + esc(x.d.title) + '</b><span class="hint">Басталған · ' + n + ' / ' + x.d.q.length + ' жауап</span></div>' +
+      '<div class="ah-s warn">—</div><a class="btn sm primary" href="#' + x.id + '">Жалғастыру</a></li>';
+  });
+  const unsent = L.recs.filter(x => !x.sent).length;
+  const note = ACC.conflict ? '<div class="note warn">Бұл логинді басқа біреу сізден бұрын тіркеп қойған, сондықтан нәтижелеріңіз тек осы құрылғыда сақталады. Шығып, басқа логинмен тіркеліңіз.</div>'
+    : !L.remote ? '<p class="hint">Аккаунтыңыз осы құрылғыда ашық. Басқа құрылғыдан 5–15 минуттан соң кіре аласыз.</p>'
+    : unsent ? '<p class="hint">' + unsent + ' нәтиже аккаунтқа әлі жіберілмеді: интернет қосылғанда өзі жіберіледі.</p>' : '';
+  return '<section class="sheet accme" id="accp"><div class="acc-top"><span class="acc-ava" aria-hidden="true">' + esc(ini || '?') + '</span>' +
+    '<div class="acc-who"><b>' + esc(s.name) + '</b><span class="hint">Логин: ' + esc(s.login) + '</span></div>' +
+    '<button type="button" class="btn sm" data-acc="out">Шығу</button></div>' + note +
+    '<h2 class="h2">Менің нәтижелерім</h2>' +
+    (rows.length ? '<ol class="acc-hist">' + rows.join('') + '</ol>' : '<p class="hint">Әзірге тапсырылған тест жоқ. Төмендегі тесттердің бірін бастаңыз.</p>') + '</section>';
+}
+function accBlock(){ return ACC.ses ? accMe() : accPanel(); }
+/* a test page opened while signed out */
+function accGateView(id){
+  const d = UBT[id]; document.title = d.short + ' · DAMU';
+  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><p class="eyebrow">ҰБТ · Физика</p><h1 class="title">' + esc(d.title) + '</h1>' + teacherLine() +
+    '<p class="hint">Тестті бастау үшін аккаунтыңызға кіріңіз. Аккаунтыңыз болмаса, тіркеліңіз: бір минут алады.</p></section>' +
+    accPanel() + '<p class="foot"><a href="#ubt">← ҰБТ бөлімі</a></p></main>';
+  window.scrollTo(0, 0);
+}
+/* refresh the section page when records came from another device */
+function accSyncPaint(){
+  if (!ACC.ses) return;
+  accSync().then(n => { if (n && (location.hash || '').slice(1) === 'ubt' && !U.id) ubtHomeView(); else if (ACC.conflict && $('.accme')) $('#accp').outerHTML = accMe(); });
+}
+
 /* ---------- entry on the home page ---------- */
 function ubtBand(){
   if (!UBT_ORDER.length) return '';
   return '<section class="sheet uband"><div class="ub-top"><span class="ub-badge" aria-hidden="true">ҰБТ</span><div><p class="eyebrow">Бөлек бөлім</p><h2 class="h2">ҰБТ-ға дайындық</h2></div></div>' +
-    '<p class="hint">ҰБТ форматындағы сынақ тесттер: 40 тапсырма, 50 балл. Тыйым жоқ, уақыт шектелмейді, калькулятор бар.</p>' +
+    '<p class="hint">ҰБТ форматындағы сынақ тесттер: 40 тапсырма, 50 балл. Тыйым жоқ, уақыт шектелмейді, калькулятор бар. Тіркеліп, логин мен құпиясөзбен кіресіз: тапсырған тесттеріңіздің нәтижесі мен қатемен жұмысы сақталады.</p>' +
     '<a class="btn primary big" href="#ubt">ҰБТ бөліміне өту</a></section>';
 }
 function ubtRulesHtml(){
@@ -2196,7 +2485,7 @@ function ubtHomeView(){
         <div style="--c:var(--c5);--cs:var(--c5s)"><dt>Ең жоғары балл</dt><dd>${max}</dd></div>
         <div style="--c:var(--c2);--cs:var(--c2s)"><dt>Бөлім</dt><dd>${d.parts.length}</dd></div>
       </dl>
-      <a class="btn ${r && r.st === 'done' ? '' : 'primary'} big" href="#${id}">${r ? (r.st === 'done' ? 'Нәтижені көру' : 'Жалғастыру') : 'Тестке кіру'}</a>
+      <a class="btn ${r && r.st === 'done' ? '' : 'primary'} big" href="#${id}">${r ? (r.st === 'done' ? 'Нәтиже және қатемен жұмыс' : 'Жалғастыру') : ACC.ses ? 'Тестті бастау' : 'Кіріп, тестті бастау'}</a>
     </article>`;
   }).join('');
   $('#app').innerHTML = '<main class="wrap">' + mast() + `
@@ -2206,16 +2495,22 @@ function ubtHomeView(){
       ${teacherLine()}
       <p class="hint">Физикадан ҰБТ форматындағы сынақ тесттер. Бұл бөлімде тыйым жоқ: беттен шығуға болады, камера қосылмайды, уақыт шектелмейді. Есептеу үшін калькулятор бар.</p>
     </section>
+    ${accBlock()}
     <section class="tests">${cards}</section>
     <section class="sheet"><h2 class="h2">ҰБТ форматы және бағалау</h2>${ubtRulesHtml()}<p class="hint">Барлығы 40 тапсырма, ең жоғары балл 50. Бағалау ҰБТ ережесі бойынша.</p></section>
     <p class="foot"><a href="#">← Басты бет</a></p>
   </main>`;
   window.scrollTo(0, 0);
+  accSyncPaint();
 }
 
 /* ---------- one ҰБТ test: cover → test → result ---------- */
 function ubtBoot(id){
-  S = null; ubtStop(); U.id = id; U.d = UBT[id]; U.rec = ubtRec(id); U.fresh = false; U.rvAll = false;
+  S = null; ubtStop(); U.id = id; U.d = UBT[id]; U.fresh = false; U.rvAll = false;
+  if (!ACC.ses){ U.rec = null; return accGateView(id); }
+  U.rec = ubtRec(id);
+  // a result from another device appears here once the account is synced
+  accSync().then(n => { if (n && U.id === id && !U.tick && (!U.rec || U.rec.st !== 'started') && (location.hash || '').slice(1) === id) ubtBoot(id); });
   U.sendState = U.rec && U.rec.sent ? 'ok' : null;
   document.title = U.d.short + ' · DAMU'; document.body.classList.remove('testing');
   if (!U.rec) return ubtGate();
@@ -2240,7 +2535,7 @@ function ubtGate(){
     <h2 class="h2">Тест ережесі</h2>
     <ol class="rules">
       <li><span>Бұл тестте <b>тыйым жоқ</b>: басқа бетке не қолданбаға өтсеңіз, хабарландыруды ашсаңыз — ескерту де, айып та жоқ. Камера қосылмайды.</span></li>
-      <li><span>Уақыт шектелмейді. Жауаптар осы құрылғыда әр басқан сайын сақталады: бетті жауып, кейін қайта ашсаңыз, тоқтаған жерден жалғастырасыз.</span></li>
+      <li><span>Уақыт шектелмейді. Жауаптар осы құрылғыда әр басқан сайын сақталады: бетті жауып, кейін қайта ашсаңыз, тоқтаған жерден жалғастырасыз. Тест аяқталғанда нәтиже мен қатемен жұмыс аккаунтыңызда сақталады: қайта кіргенде, басқа құрылғыдан кірсеңіз де көресіз.</span></li>
       <li><span>Есептеу үшін төменгі жолақтағы <b>калькуляторды</b> басыңыз: қосу, азайту, көбейту, бөлу және түбір.</span></li>
       <li><span>«Аяқтау» басылғанда балл ҰБТ ережесімен есептеледі, қате тапсырмалардың дұрыс жауабы мен шешімі бірден көрсетіледі. Нәтиже мұғалімге өзі жіберіледі. Тестті бір рет тапсырасыз.</span></li>
     </ol>
@@ -2248,21 +2543,19 @@ function ubtGate(){
   <section class="sheet"><h2 class="h2">Тапсырмалар құрылымы</h2>${ubtRulesHtml()}</section>
   <section class="sheet">
     <h2 class="h2">Тапсырушы</h2>
-    <div class="fields one">
-      <div class="field"><label class="lbl" for="u_name">Аты-жөніңіз</label><input type="text" id="u_name" autocomplete="name" maxlength="60" placeholder="Аты мен тегі"></div>
-    </div>
+    ${protocol([['Аты-жөні', esc(ACC.ses.name)], ['Логин', esc(ACC.ses.login)]])}
+    <p class="hint">Сіз емес пе? <button type="button" class="linkbtn" data-acc="out">Аккаунттан шығу</button></p>
     <div id="u_err"></div>
     <button class="btn primary big" id="u_go">Тестті бастау</button>
     <p class="cheerline">Сәттілік тілейміз!</p>
   </section>
   <p class="foot"><a href="#ubt">← ҰБТ бөлімі</a></p></main>`;
   $('#u_go').onclick = ubtStart;
-  $('#u_name').addEventListener('keydown', e => { if (e.key === 'Enter') ubtStart(); });
   window.scrollTo(0, 0);
 }
 function ubtStart(){
-  const name = clean($('#u_name').value), err = $('#u_err');
-  if (name.length < 5 || name.split(' ').length < 2){ err.innerHTML = '<div class="note bad">Аты-жөніңізді толық жазыңыз (аты мен тегі).</div>'; return; }
+  if (!ACC.ses) return ubtBoot(U.id);
+  const name = clean(ACC.ses.name);
   const old = ubtRec(U.id); if (old){ U.rec = old; return ubtBoot(U.id); }   // another tab started it meanwhile
   U.rec = { st: 'started', name: name, kl: '', t0: Date.now(), act: 0, cur: 0, ans: U.d.q.map(ubtEmpty) };
   ubtSave(); ubtSend('START'); ubtTest();
@@ -2407,7 +2700,7 @@ function ubtFinish(){
   Object.assign(r, { st: 'done', pts: pts.join(''), score: pts.reduce((x, y) => x + y, 0), total: ubtMax(d), secs: Math.round((r.act || 0) / 1000), end: Date.now() });
   ubtSave(); clearInterval(U.tick); U.tick = 0; calcToggle(false);
   U.fresh = true; U.sendState = null; U.rvAll = false;
-  ubtResult(); ubtSend('DONE');
+  ubtResult(); ubtSend('DONE'); accRecord(U.id, r);
 }
 
 /* ---------- results to the teacher's page ---------- */
@@ -2564,7 +2857,7 @@ function ubtResult(){
     '<section class="sheet"><h2 class="h2">Мұғалімге жіберу</h2><div id="u_sendst">' + ubtSendNote() + '</div>' +
     '<div class="fallback" id="u_fb"' + (U.sendState === 'fail' ? '' : ' hidden') + '><div class="row"><button class="btn primary" id="u_retry">Қайта жіберу</button><button class="btn" id="u_cp">Мәтінді көшіру</button></div>' +
     '<a class="btn primary wa big" target="_blank" rel="noopener" href="' + esc(wa) + '">Мұғалімге WhatsApp-пен жіберу</a><pre class="rep">' + esc(ubtText()) + '</pre></div></section>' +
-    ubtReview() + '<p class="foot"><a href="#ubt">← ҰБТ бөлімі</a> · <a href="#">Басты бет</a></p></main>';
+    ubtReview() + '<p class="foot"><a href="#ubt">← Менің нәтижелерім</a> · <a href="#">Басты бет</a></p></main>';
   ubtWireResult();
   window.scrollTo(0, 0);
   if (U.fresh){ U.fresh = false; const keep = S; S = { fresh: true, cfg: { show: true } }; try { stkPop(pct, r.score, max); } finally { S = keep; } }

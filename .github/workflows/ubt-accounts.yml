@@ -1,0 +1,48 @@
+# ҰБТ accounts: every 5 minutes, copy new registrations and finished tests from the ntfy topic
+# into the `data` branch (encrypted, one file per account). The site reads them from there.
+# See .github/acc_sync.mjs and "ҰБТ ACCOUNTS" in index.html.
+name: ҰБТ аккаунттары
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ubt-accounts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Script
+        uses: actions/checkout@v4
+        with:
+          path: src
+          sparse-checkout: .github
+      - name: Data branch
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - name: Sync from ntfy
+        run: node src/.github/acc_sync.mjs data
+        env:
+          ACC_TOPIC: damu-acc-qi8tnzd483nyclyq0c
+      - name: Save
+        working-directory: data
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -q -m "ҰБТ аккаунттары: синхрондау"
+            git push -q
+          else
+            echo "nothing new"
+          fi
