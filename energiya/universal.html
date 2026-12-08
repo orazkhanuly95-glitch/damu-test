@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Есепті түсін де, визуализацияла — Damu Lab</title>
+<style>
+:root{--ink:#14243b;--muted:#61718a;--line:#dce4ee;--bg:#f4f7fb;--blue:#2459d3;--blue2:#eaf0ff;--green:#16794b;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+header{background:#102747;color:white;padding:22px max(18px,calc((100% - 1240px)/2))}header h1{margin:0;font-size:clamp(25px,4vw,36px)}header p{margin:6px 0 0;color:#d2deef}
+main{max-width:1240px;margin:22px auto;padding:0 16px 48px;display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.4fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #19365a0a}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+textarea,input,button{font:inherit}textarea{width:100%;min-height:180px;resize:vertical;border:1px solid #cbd6e5;border-radius:11px;padding:12px;color:var(--ink);background:white}
+input[type=password],input[type=text]{width:100%;border:1px solid #cbd6e5;border-radius:9px;padding:10px}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button.secondary{background:var(--blue2);color:#1947aa}button:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.field{margin-top:14px}.field label{font-weight:650;display:block;margin-bottom:6px}
+.status{padding:10px 12px;background:#f0f4fa;border-radius:9px;margin-top:12px;color:#43536c;font-size:13px}
+.stage{background:#f8fbff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+canvas{width:100%;height:360px;display:block}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.chip{font-size:12px;background:#edf2fa;padding:5px 9px;border-radius:20px;color:#334766}
+.resultgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.info{padding:11px;background:#f7f9fc;border-radius:10px}.info b{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.formula{font-size:20px;font-weight:700;color:#164bb8;padding:12px;background:#edf3ff;border-radius:10px;margin-top:12px}
+.steps{padding-left:20px}.steps li{margin:7px 0}.sliders{display:grid;gap:12px;margin-top:14px}.sliderrow{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center}.sliderrow input{width:100%}.sliderrow output{text-align:right;font-variant-numeric:tabular-nums}
+#apiBox{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+small.note{display:block;color:var(--muted);margin-top:7px;line-height:1.4}
+@media(max-width:800px){main{grid-template-columns:1fr;margin-top:12px}canvas{height:290px}}
+</style></head>
+<body>
+<header><h1>Есепті түсін де, визуализацияла</h1><p>Есептің шартын енгіз. Жүйе берілген шамаларды анықтап, құбылысты модельдеп көрсетеді.</p></header>
+<main>
+<section class="card">
+<h2>1. Есеп шартын енгізу</h2>
+<textarea id="problem" placeholder="Мысалы: Массасы 2 кг дене 5 м/с жылдамдықпен қозғалады. Дененің кинетикалық энергиясын анықта."></textarea>
+<div class="actions"><button id="run">Есепті талдау және визуализациялау</button><button class="secondary" id="example">Мысал енгізу</button></div>
+<div class="field"><label for="image">Немесе есептің суретін жүктеу</label><input id="image" type="file" accept="image/*"></div>
+<div id="apiBox">
+<div class="field"><label for="apiKey">ЖИ API кілті (міндетті емес)</label><input id="apiKey" type="password" placeholder="Gemini API key"></div>
+<small class="note">ЖИ арқылы еркін жазылған күрделі есептерді талдау үшін Gemini API кілтін енгізуге болады. Кілт тек осы браузердегі сұрауға қолданылады, сақталмайды. Ашық сайтта ортақ API кілтін жарияламаңыз.</small>
+</div>
+<div class="status" id="status">Есепті енгізіп, талдау батырмасын басыңыз. ЖИ кілтінсіз де танылатын физикалық тақырыптарға арналған автоматты режим жұмыс істейді.</div>
+</section>
+<section class="card">
+<h2>2. Құбылыстың визуализациясы</h2>
+<div class="stage"><canvas id="scene" width="900" height="420"></canvas></div>
+<div class="chips" id="chips"><span class="chip">Модель күтілуде</span></div>
+<div class="formula" id="formula">Мұнда формула көрсетіледі</div>
+<div class="resultgrid" id="facts">
+<div class="info"><b>Берілгені</b><span>—</span></div><div class="info"><b>Табу керек</b><span>—</span></div>
+</div>
+<div class="sliders" id="sliders"></div>
+<h2 style="margin-top:18px">3. Түсіндіру және шешу жолы</h2><div id="explain" class="muted">Талдаудан кейін есептің физикалық мағынасы мен шешу қадамдары осында шығады.</div>
+<ol class="steps" id="steps"></ol>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let model=null, anim=0, raf=0, imageData=null;
+const examples=[
+"Массасы 2 кг дене 5 м/с жылдамдықпен қозғалады. Дененің кинетикалық энергиясын анықта.",
+"Дене тыныштық күйден 2 м/с² үдеумен қозғалып, 5 секунд жүрді. Соңғы жылдамдығы мен жүрген жолын тап.",
+"Массасы 3 кг дене 10 метр биіктіктен құлайды. Ауырлық күшінің потенциалдық энергиясын анықта. g=9,8 м/с².",
+"Кедергісі 6 Ом өткізгішке 12 В кернеу берілген. Ток күшін және қуатты тап."
+];
+$("example").onclick=()=>{$("problem").value=examples[Math.floor(Math.random()*examples.length)]};
+$("image").onchange=async e=>{const f=e.target.files[0];if(!f)return;imageData=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(f)});$("status").textContent="Сурет жүктелді. Енді талдау батырмасын басыңыз."};
+function num(text,patterns,def){for(const p of patterns){const m=text.match(p);if(m)return Number(m[1].replace(",","."))}return def}
+function detect(text){
+ const t=text.toLowerCase().replace(/,/g,".");
+ const m=num(t,[/(?:массасы|масса|m\s*=)\s*(\d+(?:\.\d+)?)\s*кг/,/(\d+(?:\.\d+)?)\s*кг/],2);
+ const v=num(t,[/(?:жылдамдығы|жылдамдық|v\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*м\s*\/\s*с/],5);
+ const g=num(t,[/(?:g\s*=|еркін түсу үдеуі\s*=)\s*(\d+(?:\.\d+)?)/],9.8);
+ const h=num(t,[/(?:биіктігі|биіктік|h\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*метр биіктік/],10);
+ const a=num(t,[/(?:үдеуі|үдеу|a\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*м\s*\/\s*с²/],2);
+ const time=num(t,[/(?:уақыт|t\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*секунд/],5);
+ const R=num(t,[/(?:кедергісі|кедергі|r\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*ом/],6);
+ const U=num(t,[/(?:кернеуі|кернеу|u\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*в(?:ольт)?/],12);
+ let type="motion",title="Бірқалыпты қозғалыс",formula="s = v · t",known=[["Жылдамдық",v+" м/с"],["Уақыт",time+" с"]],unknown="Жол",answer=v*time,steps=["Қозғалыс түрін анықтаймыз.","Жол формуласын қолданамыз: s = vt.","s = "+v+" · "+time+" = "+answer+" м."],params={v,time};
+ if(/кинетик|қозғалыс энергия|eк/.test(t)){type="kinetic";title="Кинетикалық энергия";formula="Eₖ = mv² / 2";known=[["Масса",m+" кг"],["Жылдамдық",v+" м/с"]];unknown="Кинетикалық энергия";answer=.5*m*v*v;steps=["Кинетикалық энергия формуласын жазамыз.","Берілген мәндерді қоямыз: Eₖ = "+m+" · "+v+"² / 2.","Eₖ = "+answer+" Дж."];params={m,v}}
+ else if(/потенциал|құлайды|құлау|биіктік|ауырлық/.test(t)){type="potential";title="Ауырлық күшінің потенциалдық энергиясы";formula="Eₚ = mgh";known=[["Масса",m+" кг"],["Биіктік",h+" м"],["Еркін түсу үдеуі",g+" м/с²"]];unknown="Потенциалдық энергия";answer=m*g*h;steps=["Потенциалдық энергия формуласын қолданамыз.","Eₚ = "+m+" · "+g+" · "+h+".","Eₚ = "+answer+" Дж."];params={m,h,g}}
+ else if(/үдеу|үдемелі|тыныштық күйден/.test(t)){type="accelerated";title="Үдемелі қозғалыс";formula="v = v₀ + at;  s = v₀t + at²/2";known=[["Бастапқы жылдамдық","0 м/с (егер тыныштықтан)"],["Үдеу",a+" м/с²"],["Уақыт",time+" с"]];unknown="Соңғы жылдамдық және орын ауыстыру";answer={v:a*time,s:.5*a*time*time};steps=["Бастапқы жылдамдық нөл деп аламыз.","v = at = "+a+" · "+time+" = "+answer.v+" м/с.","s = at²/2 = "+answer.s+" м."];params={a,time}}
+ else if(/ток күші|токты|ом заң|кедергі|өткізгіш|электр тізбегі/.test(t)){type="circuit";title="Тізбек бөлігі үшін Ом заңы";formula="I = U / R;  P = UI";known=[["Кернеу",U+" В"],["Кедергі",R+" Ом"]];unknown="Ток күші және қуат";answer={I:U/R,P:U*U/R};steps=["Ом заңын қолданамыз: I = U/R.","I = "+U+" / "+R+" = "+(U/R).toFixed(2)+" А.","Қуат: P = UI = "+(U*U/R).toFixed(2)+" Вт."];params={U,R}}
+ else if(/қысым|қысымын/.test(t)){const S=num(t,[/(?:ауданы|аудан|s\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*м²/],2),F=num(t,[/(?:күші|күш|f\s*=)\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*н(?:ьютон)?/],100);type="pressure";title="Қысым";formula="p = F / S";known=[["Күш",F+" Н"],["Аудан",S+" м²"]];unknown="Қысым";answer=F/S;steps=["Қысым күштің ауданға қатынасына тең.","p = "+F+" / "+S+".","p = "+answer+" Па."];params={F,S}}
+ return {type,title,formula,known,unknown,answer,steps,params,description:"Есеп мәтінінен танылған шамалар бойынша құрылған бастапқы модель."};
+}
+const prompt = `Сен физика есептерін талдап, визуализацияға арналған деректер құратын сарапшы жүйесің. Есепті қазақша түсін. Тек жарамды JSON қайтар, Markdown қолданба. Схема: {"title":"...","phenomenon":"...","type":"motion|accelerated|projectile|freefall|incline|pendulum|kinetic|potential|circuit|pressure|wave|lens|generic","known":[{"name":"...","value":"..."}],"unknown":"...","formula":"...","answer":"...","explanation":"...","steps":["..."],"params":{"v":5,"time":4,"m":2,"h":10,"g":9.8,"a":2,"U":12,"R":6,"F":100,"S":2},"confidence":0.0}. Белгісіз шаманы ойдан қоспа. Жетіспесе, нақтылауды explanation ішінде айт. type есепке сай болсын. params тек сандық параметрлер.`;
+async function aiAnalyze(text){
+ const key=$("apiKey").value.trim();if(!key)return null;
+ const parts=[{text:prompt+"\nЕСЕП: "+text}];
+ if(imageData)parts.push({inline_data:{mime_type:$("image").files[0].type||"image/jpeg",data:imageData}});
+ const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:.1,responseMimeType:"application/json"}})});
+ if(!res.ok)throw new Error("ЖИ API қатесі: "+res.status+" — кілтті немесе API рұқсатын тексеріңіз.");
+ const data=await res.json();const raw=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+ return JSON.parse(raw.replace(/```json|\`\`\`/g,"").trim());
+}
+function normalizeAI(a){return {type:a.type||"generic",title:a.title||"Есеп моделі",formula:a.formula||"Формула анықталмады",known:(a.known||[]).map(x=>[x.name,x.value]),unknown:a.unknown||"Нақтылау қажет",answer:a.answer??"Сандық жауап анықталмады",steps:a.steps||[],params:a.params||{},description:a.phenomenon||a.explanation||"ЖИ жасаған талдау",explanation:a.explanation||"",confidence:a.confidence};}
+function draw(){
+ const c=$("scene"),x=c.getContext("2d"),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle="#f8fbff";x.fillRect(0,0,w,h);
+ if(!model){x.fillStyle="#71819a";x.font="24px Arial";x.textAlign="center";x.fillText("Есеп енгізілген соң модель осында көрінеді",w/2,h/2);return}
+ x.textAlign="left";x.fillStyle="#203653";x.font="bold 26px Arial";x.fillText(model.title,28,42);x.font="16px Arial";x.fillStyle="#63738a";x.fillText(model.description.slice(0,95),28,70);
+ const p=model.params||{},type=model.type,base=300;
+ x.strokeStyle="#d2dce9";x.lineWidth=2;x.beginPath();x.moveTo(40,base);x.lineTo(w-40,base);x.stroke();
+ if(["kinetic","potential","motion","accelerated","projectile","freefall","incline"].includes(type)){
+   const startX=100, ground=base, speed=Number(p.v||p.a||4), t=anim%4, xx=startX+Math.min(1,t/4)*560;
+   x.fillStyle="#9bb4d4";x.fillRect(60,ground+1,760,65);
+   if(type==="potential"||type==="freefall"){x.strokeStyle="#7aa1d8";x.lineWidth=4;x.beginPath();x.moveTo(130,115);x.lineTo(130,ground-20);x.stroke();x.fillStyle="#2461ce";x.beginPath();x.arc(130,115+(ground-135)*((anim%3)/3),20,0,Math.PI*2);x.fill();x.fillStyle="#243c5d";x.fillText("h = "+(p.h??"h")+" м",160,155);x.fillText("g ↓",170,195)}
+   else if(type==="incline"){x.strokeStyle="#9a805c";x.lineWidth=9;x.beginPath();x.moveTo(120,ground);x.lineTo(540,125);x.stroke();x.fillStyle="#2461ce";x.fillRect(xx,ground-(xx-120)*.42-28,45,28)}
+   else {x.fillStyle="#2461ce";x.beginPath();x.arc(xx,ground-24,24,0,Math.PI*2);x.fill();x.fillStyle="#243c5d";x.fillText("v = "+(p.v??"v")+" м/с",xx-35,ground-65);x.strokeStyle="#e38a2d";x.lineWidth=4;x.beginPath();x.moveTo(xx-45,ground-24);x.lineTo(xx+65,ground-24);x.stroke();x.beginPath();x.moveTo(xx+65,ground-24);x.lineTo(xx+50,ground-34);x.moveTo(xx+65,ground-24);x.lineTo(xx+50,ground-14);x.stroke()}
+ } else if(type==="circuit"){
+   x.strokeStyle="#263f61";x.lineWidth=5;x.strokeRect(220,135,440,160);x.fillStyle="#e6a23c";x.fillRect(420,115,50,40);x.fillStyle="#253c5d";x.font="bold 19px Arial";x.fillText("R = "+(p.R??"R")+" Ω",490,130);x.fillText("U = "+(p.U??"U")+" В",230,330);x.fillText("I = U / R",570,330);x.beginPath();x.moveTo(220,210);x.lineTo(290,210);x.stroke();x.fillStyle="#2459d3";x.beginPath();x.arc(290,210,9,0,Math.PI*2);x.fill()
+ } else if(type==="pressure"){
+   x.fillStyle="#9db6d4";x.fillRect(300,170,300,120);x.fillStyle="#e7a74d";x.fillRect(380,115,140,55);x.fillStyle="#253c5d";x.font="bold 20px Arial";x.fillText("F ↓",430,100);x.fillText("S = "+(p.S??"S")+" м²",630,240)
+ } else {
+   x.strokeStyle="#2459d3";x.lineWidth=4;x.beginPath();for(let i=0;i<620;i++){const yy=210-Math.sin(i/35)*65;x.lineTo(130+i,yy)}x.stroke();x.fillStyle="#253c5d";x.font="18px Arial";x.fillText("Құбылыс сызбалық түрде берілді",130,320)
+ }
+ x.fillStyle="#40536d";x.font="14px Arial";x.fillText("Сызба — түсіндіру моделі. Нақты масштаб пен бастапқы шартты тексеріңіз.",28,390);
+}
+function render(){
+ $("chips").innerHTML='<span class="chip">'+model.type+'</span><span class="chip">Талдау сенімділігі: '+(model.confidence!=null?Math.round(model.confidence*100)+"%":"ережелік модель")+'</span>';
+ $("formula").textContent=model.formula;
+ $("facts").innerHTML='<div class="info"><b>Берілгені</b><span>'+model.known.map(x=>x[0]+": "+x[1]).join("<br>")+'</span></div><div class="info"><b>Табу керек</b><span>'+model.unknown+'</span></div><div class="info"><b>Жауабы</b><span>'+ (typeof model.answer==="object"?Object.entries(model.answer).map(([k,v])=>k+" = "+v).join("<br>"):model.answer)+'</span></div><div class="info"><b>Құбылыс</b><span>'+model.description+'</span></div>';
+ $("explain").textContent=model.explanation||"Төмендегі қадамдар есептің шартынан алынған.";
+ $("steps").innerHTML=model.steps.map(s=>"<li>"+s+"</li>").join("");
+ $("sliders").innerHTML="";
+ Object.entries(model.params||{}).forEach(([k,v])=>{if(typeof v!=="number"||!Number.isFinite(v))return;const row=document.createElement("div");row.className="sliderrow";const label=document.createElement("label");label.textContent=k;const input=document.createElement("input");input.type="range";input.min=0;input.max=Math.max(10,v*2||10);input.step=Math.max(.1,(input.max-input.min)/100);input.value=v;const out=document.createElement("output");out.textContent=v;input.oninput=()=>{model.params[k]=Number(input.value);out.textContent=input.value;draw()};row.append(label,input,out);$("sliders").append(row)});
+ draw();
+}
+$("run").onclick=async()=>{
+ const text=$("problem").value.trim();if(!text&&!imageData){$("status").textContent="Алдымен есептің шартын енгізіңіз немесе сурет жүктеңіз.";return}
+ $("run").disabled=true;$("status").textContent="Есеп талданып жатыр…";
+ try{
+   let a=null;if($("apiKey").value.trim())a=await aiAnalyze(text||"Суреттегі физика есебін талда.");
+   model=a?normalizeAI(a):detect(text);
+   if(!a&&model.type==="motion"&&!/қозғалыс|жылдамдық|жол|секунд|м\/с/i.test(text))model.description="Есеп тақырыбы толық анықталмады. Нақтырақ шарт енгізіңіз немесе ЖИ API кілтін қосыңыз.";
+   render();$("status").textContent=a?"ЖИ есепті талдап, визуализация моделін құрды. Жауап пен шамаларды тексеріңіз.":"Автоматты режим: мәтіннен танылған шамалар бойынша бастапқы визуализация жасалды. Күрделі не жаңа есептер үшін ЖИ API кілтін қосыңыз.";
+ }catch(e){$("status").textContent=e.message+" Автоматты режим іске қосылды.";model=detect(text);render()}
+ finally{$("run").disabled=false}
+};
+function loop(){if(model){anim+=.025;draw()}requestAnimationFrame(loop)}draw();requestAnimationFrame(loop);
+</script></body></html>
