@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Есепті оқыма, есепті көр — Физикалық визуализация платформасы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFCFA',
+                            100: '#F7F5F0',
+                            200: '#EFECE6',
+                            300: '#E2DDD3',
+                            400: '#C8C1B4',
+                        },
+                        graphite: {
+                            700: '#3A3E45',
+                            800: '#2A2D32',
+                            900: '#1E2022',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F5F0;
+            color: #1E2022;
+            -webkit-font-smoothing: antialiased;
+        }
+        input[type=range].scrubber {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range].scrubber::-webkit-slider-runnable-track {
+            height: 6px;
+            background: #E2DDD3;
+            border-radius: 999px;
+        }
+        input[type=range].scrubber::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #1E2022;
+            border: 3px solid #F7F5F0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            cursor: pointer;
+            margin-top: -6px;
+            transition: transform 0.15s ease;
+        }
+        input[type=range].scrubber::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .step-card {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .formula-box {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #F7F5F0;
+            border-left: 3px solid #1E2022;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-graphite-900 text-cream-100 border-b border-graphite-700 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-bold text-lg shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-cream-50">Есепті оқыма, есепті көр</h1>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                            TEDx • Педагогикалық идеялар фестивалі
+                        </span>
+                    </div>
+                    <p class="text-xs text-cream-400 hidden sm:block">Физикалық есептерді интерактивті визуализациялау және кезең-кезеңімен талдау платформасы</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="toggleAnalyzeModeBtn" onclick="toggleAnalyzeMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-graphite-800 hover:bg-graphite-700 text-cream-100 border border-graphite-700 transition flex items-center gap-1.5" title="Қадамдарды анимация сәттерімен байланыстыру">
+                    <span id="analyzeDot" class="w-2 h-2 rounded-full bg-teal-400"></span>
+                    <span>Талдау режимі: <strong id="analyzeModeLabel">Қосулы</strong></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast / Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-graphite-900 text-cream-50 px-4 py-3 rounded-2xl shadow-xl border border-graphite-700 flex items-center gap-3 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="toastText">Модель жаңартылды</span>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- LEFT COLUMN: Problem Input & Presets -->
+        <section class="lg:col-span-4 flex flex-col gap-4">
+            <div class="bg-cream-50 rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3 gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-graphite-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-graphite-900"></span>
+                        1. Есептің шарты
+                    </span>
+                    <span id="detectedModelBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-cream-200 text-graphite-800 border border-cream-300 truncate max-w-[180px]">
+                        Механикалық энергия
+                    </span>
+                </div>
+
+                <textarea id="problemInput" rows="4" class="w-full rounded-xl bg-cream-100 border border-cream-300 p-3 text-sm text-graphite-900 focus:outline-none focus:ring-2 focus:ring-graphite-900 focus:bg-cream-50 transition resize-none leading-relaxed" placeholder="Кез келген физикалық есептің мәтінін осында жазыңыз немесе қойыңыз..."></textarea>
+
+                <div id="imagePreviewBox" class="hidden mt-3 relative rounded-xl overflow-hidden border border-cream-300 bg-cream-100 p-2">
+                    <div class="flex items-center justify-between text-xs text-graphite-700 mb-1.5 px-1">
+                        <span id="imageFileName" class="truncate font-medium">есеп_суреті.png</span>
+                        <button onclick="clearUploadedImage()" class="text-rose-700 hover:underline font-semibold">Өшіру</button>
+                    </div>
+                    <img id="uploadedImagePreview" alt="Жүктелген есеп суреті" class="w-full max-h-36 object-contain rounded-lg bg-white">
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button id="visualizeBtn" onclick="processProblemText()" class="flex-1 bg-graphite-900 hover:bg-graphite-800 active:scale-[0.99] text-cream-50 font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                        <svg id="visualizeBtnIcon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                        </svg>
+                        <svg id="visualizeSpinner" class="hidden w-4 h-4 text-amber-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="visualizeBtnText">Есепті тірілту</span>
+                    </button>
+
+                    <label class="cursor-pointer bg-cream-200 hover:bg-cream-300 text-graphite-900 font-medium text-xs py-2.5 px-3 rounded-xl border border-cream-300 transition flex items-center gap-1.5" title="Есеп суретін жүктеу">
+                        <svg class="w-4 h-4 text-graphite-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                        </svg>
+                        <span>Сурет</span>
+                        <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    </label>
+                </div>
+
+                <!-- 6 Diverse Preset Demo Scenarios -->
+                <div class="mt-4 pt-4 border-t border-cream-300">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-graphite-700">Дайын үлгі есептер (6 бөлім):</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                        <button onclick="loadPreset('energy')" id="preset-energy" class="preset-btn text-left p-2.5 rounded-xl border border-graphite-900 bg-cream-200/80 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-graphite-900 text-cream-50 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Энергияның сақталу заңы</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">Еркін құлау: Eₚ және Eₖ энергиялары</div>
+                            </div>
+                        </button>
+
+                        <button onclick="loadPreset('incline')" id="preset-incline" class="preset-btn text-left p-2.5 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-cream-300 text-graphite-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Көлбеу жазықтық және үйкеліс</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">30° көлбеумен сырғанау, күш векторлары</div>
+                            </div>
+                        </button>
+
+                        <button onclick="loadPreset('projectile')" id="preset-projectile" class="preset-btn text-left p-2.5 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-cream-300 text-graphite-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Көкжиекке бұрыш жасай лақтыру</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">Параболалық траектория, H_max және L</div>
+                            </div>
+                        </button>
+
+                        <button onclick="loadPreset('circuit')" id="preset-circuit" class="preset-btn text-left p-2.5 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-cream-300 text-graphite-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Тұрақты ток тізбегі</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">Тізбектей немесе параллель резисторлар</div>
+                            </div>
+                        </button>
+
+                        <button onclick="loadPreset('collision')" id="preset-collision" class="preset-btn text-left p-2.5 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-cream-300 text-graphite-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">5</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Импульс және соқтығысу</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">Екі арбашаның серпімсіз соқтығысуы</div>
+                            </div>
+                        </button>
+
+                        <button onclick="loadPreset('optics')" id="preset-optics" class="preset-btn text-left p-2.5 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 transition flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-cream-300 text-graphite-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">6</span>
+                            <div>
+                                <div class="text-xs font-bold text-graphite-900">Геометриялық оптика (Линза)</div>
+                                <div class="text-[11px] text-graphite-700 line-clamp-1">Түскен және шыққан сәулелер, кескін алу</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-cream-200/70 rounded-2xl border border-cream-300 p-4 text-xs text-graphite-700 leading-relaxed">
+                <div class="font-bold text-graphite-900 mb-1 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+                    </svg>
+                    <span>Әдістемелік қағида:</span>
+                </div>
+                Кез келген есепті енгізгенде платформа өлшем бірліктерді (см, км/сағ, г, °C, мин) ХБЖ-ға автоматты түрлендіреді. Қажет болса, модель түрін оң жақтағы тізімнен өзіңіз де таңдай аласыз.
+            </div>
+        </section>
+
+        <!-- RIGHT/CENTER AREA: Interactive Canvas + Step-by-Step Solution -->
+        <section class="lg:col-span-8 flex flex-col gap-5">
+
+            <!-- 2. INTERACTIVE CANVAS STAGE -->
+            <div class="bg-cream-50 rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-graphite-700 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            2. Интерактивті физикалық модель (Көру кезеңі)
+                        </span>
+                        <h2 id="simTitle" class="text-base sm:text-lg font-bold text-graphite-900 mt-0.5">Еркін құлау кезіндегі механикалық энергияның түрленуі</h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Manual Model Switcher -->
+                        <select id="modelTypeSelect" onchange="manualSwitchModel(this.value)" class="text-xs font-semibold bg-cream-100 hover:bg-cream-200 text-graphite-900 border border-cream-300 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-graphite-900 cursor-pointer" title="Физикалық модель түрін таңдау">
+                            <option value="free_fall">Модель: Еркін құлау / Энергия</option>
+                            <option value="linear_motion">Модель: Түзусызықты қозғалыс / Күш</option>
+                            <option value="incline">Модель: Көлбеу жазықтық</option>
+                            <option value="projectile">Модель: Бұрыш жасай лақтыру</option>
+                            <option value="collision">Модель: Импульс / Соқтығысу</option>
+                            <option value="energy_pendulum_or_track">Модель: Қисық науа / Төбешік</option>
+                            <option value="circuit">Модель: Тұрақты ток тізбегі</option>
+                            <option value="optics_lens">Модель: Жұқа линза (Оптика)</option>
+                            <option value="oscillation">Модель: Серіппелі маятник</option>
+                            <option value="thermodynamics">Модель: Газ заңдары (МКТ)</option>
+                            <option value="hydrostatics">Модель: Гидростатика / Қысым</option>
+                        </select>
+
+                        <!-- Live Telemetry Pill -->
+                        <div id="liveTelemetry" class="flex flex-wrap items-center gap-2 text-xs font-mono bg-cream-100 px-3 py-1.5 rounded-xl border border-cream-300 text-graphite-900">
+                            <span>t = 0.00 с</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="canvasContainer" class="relative w-full h-[310px] sm:h-[360px] rounded-xl overflow-hidden border border-cream-300 bg-[#FAF8F4]">
+                    <canvas id="simCanvas" class="block w-full h-full"></canvas>
+                    <div id="canvasLoadingOverlay" class="hidden absolute inset-0 bg-cream-100/85 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 z-10">
+                        <div class="w-9 h-9 rounded-full border-4 border-graphite-900 border-t-amber-500 animate-spin"></div>
+                        <div class="text-sm font-bold text-graphite-900">Есеп талдануда...</div>
+                        <div class="text-xs text-graphite-700">Физикалық модель, векторлар және қадамдар құрылуда</div>
+                    </div>
+                </div>
+
+                <!-- Playback & Timeline Controls -->
+                <div class="mt-3.5 pt-3 border-t border-cream-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <button id="playPauseBtn" onclick="togglePlay()" class="px-3.5 py-2 rounded-xl bg-graphite-900 hover:bg-graphite-800 text-cream-50 text-xs font-semibold transition flex items-center gap-1.5 min-w-[115px] justify-center">
+                            <svg id="playPauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+                            </svg>
+                            <span id="playPauseText">Кідірту</span>
+                        </button>
+
+                        <button onclick="restartSim()" class="p-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-graphite-900 border border-cream-300 transition" title="Қайта бастау">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                            </svg>
+                        </button>
+
+                        <button id="slowMoBtn" onclick="toggleSlowMo()" class="px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-graphite-800 border border-cream-300 text-xs font-semibold transition">
+                            Баяу 0.5x
+                        </button>
+                    </div>
+
+                    <div class="flex-1 flex items-center gap-3 px-1">
+                        <span class="text-[11px] font-mono text-graphite-700 w-10 text-right" id="progressPercent">0%</span>
+                        <input type="range" id="timeScrubber" min="0" max="1000" value="0" class="scrubber w-full" oninput="scrubSimulation(this.value)">
+                        <span class="text-[11px] font-mono text-graphite-700 w-14" id="totalTimeLabel">2.00 с</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. STEP-BY-STEP PEDAGOGICAL SOLUTION -->
+            <div class="bg-cream-50 rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-graphite-700 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+                            3. Кезең-кезеңімен шығару жолы
+                        </span>
+                        <p class="text-xs text-graphite-700 mt-0.5">Дайын жауапты бірден көрмей, әр қадамды ойланып ашыңыз</p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-graphite-700 bg-cream-200 px-2.5 py-1.5 rounded-xl border border-cream-300">
+                            Қадам: <span id="stepCounter">1</span> / <span id="stepTotalCount">4</span>
+                        </span>
+                        <button id="nextStepBtn" onclick="revealNextStep()" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                            <span>Келесі қадамды ашу</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </button>
+                        <button id="showAllStepsBtn" onclick="revealAllSteps()" class="px-3 py-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-graphite-900 border border-cream-300 text-xs font-semibold transition">
+                            Барлығын көрсету
+                        </button>
+                    </div>
+                </div>
+
+                <div id="stepsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /**
+         * «Есепті оқыма, есепті көр» — Интерактивті физикалық визуализация қозғалтқышы
+         * Барлық тақырыптарға бейімделген, қателіктерден оқшауланған нұсқа
+         */
+
+        const PRESETS = {
+            energy: {
+                id: 'energy',
+                text: 'Массасы 2 кг дене 20 м биіктіктен еркін құлайды. Жерден 5 м биіктіктегі дененің кинетикалық және потенциалдық энергиясын табыңыз (g = 10 м/с²).'
+            },
+            incline: {
+                id: 'incline',
+                text: 'Бұрышы 30° көлбеу жазықтық бойымен массасы 4 кг білеуше 10 м биіктіктен сырғанап түседі. Үйкеліс коэффициенті 0.2 болса, етегіндегі жылдамдығын анықтаңыз.'
+            },
+            projectile: {
+                id: 'projectile',
+                text: 'Дене көкжиекке 45° бұрыш жасай 20 м/с бастапқы жылдамдықпен лақтырылды. Ең үлкен көтерілу биіктігі мен ұшу қашықтығын табыңыз.'
+            },
+            circuit: {
+                id: 'circuit',
+                text: 'Кернеуі 12 В ток көзіне кедергілері 4 Ом және 2 Ом болатын екі резистор тізбектей жалғанған. Тізбектегі ток күшін және әр резистордағы кернеуді табыңыз.'
+            },
+            collision: {
+                id: 'collision',
+                text: 'Массасы 2 кг арбаша 6 м/с жылдамдықпен қозғалып, тыныш тұрған массасы 3 кг екінші арбашамен соқтығысып бірге қозғалды. Соқтығысудан кейінгі жылдамдықты табыңыз.'
+            },
+            optics: {
+                id: 'optics',
+                text: 'Фокус аралығы 20 см жинағыш линзадан 30 см қашықтықта нәрсе орналасқан. Кескін линзадан қандай қашықтықта алынады?'
+            }
+        };
+
+        function createFreshState() {
+            return {
+                modelType: 'free_fall',
+                params: {},
+                solutionSteps: [],
+                revealedCount: 1,
+                analyzeMode: true,
+                isPlaying: true,
+                slowMo: false,
+                isAnalyzing: false,
+                uploadedImageBase64: null,
+                uploadedImageMime: null,
+                simTime: 0,
+                totalDuration: 2.0,
+                targetHighlightRatio: 1.0,
+                lastFrameTime: null
+            };
+        }
+
+        let appState = createFreshState();
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // ==========================================
+        // 1. CYRILLIC-SAFE WORD MATCHING & UNIT NORMALIZATION
+        // ==========================================
+        function hasWord(text, pattern) {
+            const re = new RegExp(`(?:^|[^а-яәіңғүұқөһa-z0-9_])(?:${pattern})(?:$|[^а-яәіңғүұқөһa-z0-9_])`, 'i');
+            return re.test(text);
+        }
+
+        function safeNum(val, fallback) {
+            const n = Number(val);
+            return Number.isFinite(n) ? n : fallback;
+        }
+
+        function normalizeUnitsForParsing(raw) {
+            return raw
+                .replace(/,/g, '.')
+                // Temperature °C -> K
+                .replace(/(-?\d+(?:\.\d+)?)\s*°\s*[cс]/gi, (_, val) => `${(parseFloat(val) + 273.15).toFixed(2)} к`)
+                // Speed км/сағ or км/ч -> м/с
+                .replace(/(\d+(?:\.\d+)?)\s*км\/(?:сағ|ч)/gi, (_, val) => `${(parseFloat(val) / 3.6).toFixed(3)} м/с`)
+                // Length см, мм, км -> м
+                .replace(/(\d+(?:\.\d+)?)\s*см(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) / 100)} м`)
+                .replace(/(\d+(?:\.\d+)?)\s*мм(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) / 1000)} м`)
+                .replace(/(\d+(?:\.\d+)?)\s*км(?![а-яәіңғүұқөһa-z0-9/])/gi, (_, val) => `${(parseFloat(val) * 1000)} м`)
+                // Mass г, т -> кг
+                .replace(/(\d+(?:\.\d+)?)\s*г(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) / 1000)} кг`)
+                .replace(/(\d+(?:\.\d+)?)\s*т(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) * 1000)} кг`)
+                // Force кН -> Н
+                .replace(/(\d+(?:\.\d+)?)\s*кн(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) * 1000)} н`)
+                // Current мА -> А, Resistance кОм -> Ом
+                .replace(/(\d+(?:\.\d+)?)\s*ма(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) / 1000)} а`)
+                .replace(/(\d+(?:\.\d+)?)\s*ком(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) * 1000)} ом`)
+                // Time мин -> с
+                .replace(/(\d+(?:\.\d+)?)\s*мин(?![а-яәіңғүұқөһa-z0-9])/gi, (_, val) => `${(parseFloat(val) * 60)} с`);
+        }
+
+        function extractNumber(text, regexList, defaultValue) {
+            for (const regex of regexList) {
+                const match = text.match(regex);
+                if (match) {
+                    for (let i = 1; i < match.length; i++) {
+                        if (match[i] !== undefined) {
+                            const val = parseFloat(match[i]);
+                            if (Number.isFinite(val)) return val;
+                        }
+                    }
+                }
+            }
+            return defaultValue;
+        }
+
+        function extractAllNumbersWithUnit(text, unitPattern) {
+            const re = new RegExp(`(-?\\d+(?:\\.\\d+)?)\\s*(?:${unitPattern})(?=$|[^а-яәіңғүұқөһa-z0-9/])`, 'gi');
+            const results = [];
+            let m;
+            while ((m = re.exec(text)) !== null) {
+                const val = parseFloat(m[1]);
+                if (Number.isFinite(val)) results.push(val);
+            }
+            return results;
+        }
+
+        // ==========================================
+        // 2. TOPIC DETECTION & MULTI-UNKNOWN SOLVER
+        // ==========================================
+        function detectTopicType(lower) {
+            // 1. Optics
+            if (hasWord(lower, 'линза\\w*|фокус\\w*|кескін\\w*|сәуле\\w*|оптикалық')) {
+                return 'optics_lens';
+            }
+            // 2. Electric Circuits (strict boundary for 'ом' so 'автомобиль' never matches)
+            if (
+                hasWord(lower, 'резистор\\w*|кедергі\\w*|тізбек\\w*|кернеу\\w*|амперметр\\w*|вольтметр\\w*|ом') ||
+                /ток\s*күш/i.test(lower) ||
+                /\d+(?:\.\d+)?\s*ом(?:$|[^а-яәіңғүұқөһa-z0-9])/i.test(lower)
+            ) {
+                return 'circuit';
+            }
+            // 3. Oscillations
+            if (hasWord(lower, 'маятник\\w*|тербел\\w*|период\\w*|жиілік\\w*|серіппе\\w*|қатаңдығ\\w*|қатаңдық\\w*')) {
+                return 'oscillation';
+            }
+            // 4. Momentum & Collisions
+            if (hasWord(lower, 'соқтығыс\\w*|импульс\\w*|арбаша\\w*|жабыс\\w*|серпімсіз|серпімді')) {
+                return 'collision';
+            }
+            // 5. Hydrostatics & Pressure in fluids
+            if (hasWord(lower, 'сұйық\\w*|баған\\w*|тығыздығ\\w*|тығыздық\\w*|архимед\\w*|гидростатикалық|ыдыс\\w*')) {
+                return 'hydrostatics';
+            }
+            // 6. Thermodynamics & Gas Laws
+            if (hasWord(lower, 'газ\\w*|изобар\\w*|изотерм\\w*|изохор\\w*|поршень\\w*|молекула\\w*|температура\\w*|кельвин\\w*')) {
+                return 'thermodynamics';
+            }
+            // 7. Projectile Motion
+            if (
+                hasWord(lower, 'көкжиекке|лақтырыл\\w*|парабола\\w*') ||
+                /ұшу\s*қашықтығ/i.test(lower) ||
+                (hasWord(lower, 'бұрыш\\w*') && hasWord(lower, 'жылдамдығ\\w*|жылдамдық\\w*'))
+            ) {
+                return 'projectile';
+            }
+            // 8. Inclined Plane
+            if (hasWord(lower, 'көлбеу\\w*|сырғана\\w*|білеуше\\w*')) {
+                return 'incline';
+            }
+            // 9. Curved Track / Hill
+            if (hasWord(lower, 'науа\\w*|төбешік\\w*|ойыс\\w*|дөңес\\w*')) {
+                return 'energy_pendulum_or_track';
+            }
+            // 10. Free Fall & Mechanical Energy
+            if (
+                hasWord(lower, 'құлай\\w*|құла\\w*|биіктік\\w*|потенциалдық|кинетикалық') ||
+                /еркін\s*құла/i.test(lower) ||
+                /тік\s*(?:жоғары|төмен)/i.test(lower)
+            ) {
+                return 'free_fall';
+            }
+            // 11. Default: Straight-line kinematics, dynamics, work/power
+            return 'linear_motion';
+        }
+
+        function analyzeAndSolveKazakhProblemLocal(rawText, forcedType = null) {
+            const text = (rawText || '').trim();
+            const lower = normalizeUnitsForParsing(text.toLowerCase());
+            const g = extractNumber(lower, [/g\s*=\s*(\d+(?:\.\d+)?)/], 10);
+            const type = forcedType || detectTopicType(lower);
+
+            // --- 1. FREE FALL & MECHANICAL ENERGY ---
+            if (type === 'free_fall') {
+                const m = extractNumber(lower, [/массасы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг/], 2);
+                const heights = extractAllNumbersWithUnit(lower, 'м');
+                const times = extractAllNumbersWithUnit(lower, 'с');
+
+                let H, hTarget, totalTime;
+                if (heights.length >= 2) {
+                    H = Math.max(heights[0], heights[1]);
+                    hTarget = Math.min(heights[0], heights[1]);
+                    totalTime = Math.max(0.8, Math.sqrt((2 * H) / g));
+                } else if (heights.length === 1) {
+                    H = Math.max(0.5, heights[0]);
+                    hTarget = lower.includes('жерге') || lower.includes('түскен') ? 0 : Number((H * 0.25).toFixed(2));
+                    totalTime = Math.max(0.8, Math.sqrt((2 * H) / g));
+                } else if (times.length >= 1) {
+                    totalTime = Math.max(0.6, times[0]);
+                    H = 0.5 * g * totalTime * totalTime;
+                    hTarget = 0;
+                } else {
+                    H = 20;
+                    hTarget = 5;
+                    totalTime = 2.0;
+                }
+
+                const E_total = m * g * H;
+                const E_p_target = m * g * hTarget;
+                const E_k_target = Math.max(0, E_total - E_p_target);
+                const v_target = Math.sqrt(Math.max(0, 2 * g * (H - hTarget)));
+                const v_ground = Math.sqrt(2 * g * H);
+                const t_target = Math.sqrt(Math.max(0, (2 * (H - hTarget)) / g));
+                const targetRatio = totalTime > 0 ? Math.min(1, Math.max(0, t_target / totalTime)) : 1.0;
+
+                return {
+                    type: 'free_fall',
+                    badge: 'Механикалық энергия',
+                    title: 'Еркін құлау кезіндегі механикалық энергияның түрленуі',
+                    totalDuration: totalTime,
+                    targetHighlightRatio: targetRatio,
+                    params: { m, H, hTarget, g, E_total, E_p_target, E_k_target, v_target, v_ground, t_target },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>m = <strong>${m} кг</strong></div><div>H = <strong>${H.toFixed(2)} м</strong>, h = <strong>${hTarget.toFixed(2)} м</strong></div><div>g = <strong>${g} м/с²</strong></div><div class="pt-1 text-teal-800 font-semibold">Табу керек: Eₚ — ?, Eₖ — ?, υ — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң және формулалар',
+                            tag: 'Энергияның сақталу заңы',
+                            ratio: 0.25,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>E = m · g · H</div><div>Eₚ = m · g · h;   Eₖ = E − Eₚ</div><div>υ = √(2 · g · (H − h))</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: `h = ${hTarget.toFixed(1)} м сәті`,
+                            ratio: targetRatio,
+                            content: `<div class="text-xs font-mono space-y-1"><div>E = ${m} · ${g} · ${H.toFixed(1)} = <strong>${E_total.toFixed(1)} Дж</strong></div><div>Eₚ = ${m} · ${g} · ${hTarget.toFixed(1)} = <strong>${E_p_target.toFixed(1)} Дж</strong></div><div>Eₖ = <strong>${E_k_target.toFixed(1)} Дж</strong>, υ ≈ <strong>${v_target.toFixed(2)} м/с</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: targetRatio,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: Eₚ = ${E_p_target.toFixed(1)} Дж; Eₖ = ${E_k_target.toFixed(1)} Дж; υ ≈ ${v_target.toFixed(2)} м/с (жерге соғылу υ₀ ≈ ${v_ground.toFixed(2)} м/с).</div><p class="text-graphite-700">Дене төмендеген сайын потенциалдық энергия кинетикалық энергияға айналады, ал толық механикалық энергия сақталады.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 2. CURVED TRACK / HILL ---
+            if (type === 'energy_pendulum_or_track') {
+                const m = extractNumber(lower, [/массасы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг/], 3);
+                const H = extractNumber(lower, [/биіктік\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*м(?![a-zа-яәіңғүұқөһ0-9/])/], 8);
+                const v_bottom = Math.sqrt(2 * g * H);
+                return {
+                    type: 'energy_pendulum_or_track',
+                    badge: 'Науа / Төбешік • Энергия',
+                    title: 'Қисық науамен сырғанау кезіндегі энергияның сақталуы',
+                    totalDuration: 2.4,
+                    targetHighlightRatio: 1.0,
+                    params: { m, H, g, v_bottom },
+                    steps: [
+                        { num: 1, title: 'Берілгені және ХБЖ', tag: 'Бастапқы шарт', ratio: 0, content: `<div class="text-xs font-mono space-y-1"><div>m = <strong>${m} кг</strong>, h = <strong>${H} м</strong>, g = <strong>${g} м/с²</strong></div><div class="text-teal-800 font-semibold">Табу керек: υ — ?</div></div>` },
+                        { num: 2, title: 'Физикалық заң және формула', tag: 'Энергияның сақталу заңы', ratio: 0.4, content: `<div class="formula-box p-2.5 rounded-lg text-xs"><div>m · g · h = (m · υ²) / 2 ⇒ υ = √(2gh)</div></div>` },
+                        { num: 3, title: 'Есептеу жолы', tag: 'Төменгі нүкте', ratio: 1.0, content: `<div class="text-xs font-mono">υ = √(2 · ${g} · ${H}) ≈ <strong>${v_bottom.toFixed(2)} м/с</strong></div>` },
+                        { num: 4, title: 'Жауабы және физикалық мағынасы', tag: 'Қорытынды', ratio: 1.0, content: `<div class="text-xs space-y-1"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: Ең төменгі нүктедегі жылдамдық υ ≈ ${v_bottom.toFixed(2)} м/с.</div><p class="text-graphite-700">Үйкеліс ескерілмегенде науа пішініне қарамастан төменгі нүктедегі жылдамдық тек бастапқы биіктікпен анықталады.</p></div>` }
+                    ]
+                };
+            }
+
+            // --- 3. INCLINED PLANE ---
+            if (type === 'incline') {
+                const angleDeg = extractNumber(lower, [/бұрышы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*°/, /(\d+(?:\.\d+)?)\s*градус/], 30);
+                const rad = (angleDeg * Math.PI) / 180;
+                const sinA = Math.max(0.05, Math.sin(rad));
+                const cosA = Math.cos(rad);
+                const m = extractNumber(lower, [/массасы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг/], 4);
+                const mu = extractNumber(lower, [/коэффициент\w*\s*(\d+(?:\.\d+)?)/, /μ\s*=\s*(\d+(?:\.\d+)?)/, /үйкеліс\w*\s*(\d+(?:\.\d+)?)/], 0.2);
+
+                const hasLengthWord = hasWord(lower, 'ұзындығ\\w*|ұзындық\\w*|жол\\w*');
+                const valM = extractNumber(lower, [/(\d+(?:\.\d+)?)\s*м(?![a-zа-яәіңғүұқөһ0-9/])/], 10);
+                const H = hasLengthWord ? valM * sinA : valM;
+                const S = hasLengthWord ? valM : H / sinA;
+
+                const a = Math.max(0.1, g * (sinA - mu * cosA));
+                const v_end = Math.sqrt(Math.max(0, 2 * a * S));
+                const totalTime = Math.max(1.2, Math.min(4.5, v_end / a));
+
+                return {
+                    type: 'incline',
+                    badge: 'Көлбеу жазықтық',
+                    title: 'Көлбеу жазықтықпен сырғанау қозғалысы',
+                    totalDuration: totalTime,
+                    targetHighlightRatio: 1.0,
+                    params: { angleDeg, m, H, mu, S, a, v_end, g },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>α = <strong>${angleDeg}°</strong>, m = <strong>${m} кг</strong></div><div>h = <strong>${H.toFixed(2)} м</strong> (S = ${S.toFixed(2)} м), μ = <strong>${mu}</strong></div><div class="pt-1 text-teal-800 font-semibold">Табу керек: a — ?, υ — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Ньютонның II заңы',
+                            ratio: 0.45,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>a = g · (sin α − μ · cos α)</div><div>S = h / sin α;   υ = √(2 · a · S)</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Сан мәндерін қою',
+                            ratio: 0.85,
+                            content: `<div class="text-xs font-mono space-y-1"><div>a = ${g} · (sin ${angleDeg}° − ${mu} · cos ${angleDeg}°) ≈ <strong>${a.toFixed(2)} м/с²</strong></div><div>S ≈ <strong>${S.toFixed(2)} м</strong></div><div>υ = √(2 · ${a.toFixed(2)} · ${S.toFixed(2)}) ≈ <strong>${v_end.toFixed(2)} м/с</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: a ≈ ${a.toFixed(2)} м/с²; Етегіндегі жылдамдық υ ≈ ${v_end.toFixed(2)} м/с.</div><p class="text-graphite-700">Үйкеліс күші қозғалысқа қарсы бағытталып, дененің үдеуін азайтады.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 4. PROJECTILE MOTION ---
+            if (type === 'projectile') {
+                const angleDeg = extractNumber(lower, [/(\d+(?:\.\d+)?)\s*°/, /(\d+(?:\.\d+)?)\s*градус/], 45);
+                const rad = (angleDeg * Math.PI) / 180;
+                const v0 = extractNumber(lower, [/(\d+(?:\.\d+)?)\s*м\/с/], 20);
+                const vx = v0 * Math.cos(rad);
+                const vy0 = v0 * Math.sin(rad);
+                const t_flight = Math.max(0.6, (2 * vy0) / g);
+                const H_max = Math.max(0.5, (vy0 * vy0) / (2 * g));
+                const L_range = Math.max(1.0, (v0 * v0 * Math.sin(2 * rad)) / g);
+
+                return {
+                    type: 'projectile',
+                    badge: 'Кинематика • Парабола',
+                    title: 'Көкжиекке бұрыш жасай лақтырылған дененің қозғалысы',
+                    totalDuration: Math.max(1.6, Math.min(4.5, t_flight)),
+                    targetHighlightRatio: 0.5,
+                    params: { angleDeg, v0, vx, vy0, t_flight, H_max, L_range, g },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>α = <strong>${angleDeg}°</strong>, υ₀ = <strong>${v0} м/с</strong>, g = <strong>${g} м/с²</strong></div><div class="pt-1 text-teal-800 font-semibold">Табу керек: H_max — ?, L — ?, t — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Баллистика теңдеулері',
+                            ratio: 0.25,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>H_max = (υ₀² · sin²α) / (2g)</div><div>L = (υ₀² · sin 2α) / g;   t = (2υ₀·sin α) / g</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Траектория шыңы',
+                            ratio: 0.5,
+                            content: `<div class="text-xs font-mono space-y-1"><div>H_max = (${v0}² · sin²${angleDeg}°) / ${(2 * g)} = <strong>${H_max.toFixed(2)} м</strong></div><div>L = (${v0}² · sin ${angleDeg * 2}°) / ${g} = <strong>${L_range.toFixed(2)} м</strong></div><div>t_ұшу ≈ <strong>${t_flight.toFixed(2)} с</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: H_max = ${H_max.toFixed(2)} м; L = ${L_range.toFixed(2)} м; t = ${t_flight.toFixed(2)} с.</div><p class="text-graphite-700">Ең жоғарғы нүктеде жылдамдықтың тік құраушысы нөлге тең, ал горизонталь құраушысы өзгермейді.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 5. ELECTRIC CIRCUIT ---
+            if (type === 'circuit') {
+                const U = extractNumber(lower, [/кернеу\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*в(?![а-яәіңғүұқөһa-z0-9])/], 12);
+                const resMatches = extractAllNumbersWithUnit(lower, 'ом');
+                const R1 = resMatches[0] ?? 4;
+                const R2 = resMatches[1] ?? 2;
+                const isParallel = hasWord(lower, 'параллель\\w*');
+                const R_total = isParallel ? (R1 * R2) / Math.max(0.01, R1 + R2) : R1 + R2;
+                const I = R_total > 0 ? U / R_total : 0;
+                const I1 = isParallel ? U / Math.max(0.01, R1) : I;
+                const I2 = isParallel ? U / Math.max(0.01, R2) : I;
+                const U1 = isParallel ? U : I * R1;
+                const U2 = isParallel ? U : I * R2;
+
+                return {
+                    type: 'circuit',
+                    badge: isParallel ? 'Электродинамика • Параллель' : 'Электродинамика • Тізбектей',
+                    title: isParallel ? 'Параллель жалғанған өткізгіштер тізбегі' : 'Тізбектей жалғанған өткізгіштер тізбегі',
+                    totalDuration: 3.0,
+                    targetHighlightRatio: 0.65,
+                    params: { U, R1, R2, R_total, I, I1, I2, U1, U2, isParallel },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Тізбек параметрлері',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>U = <strong>${U} В</strong>, R₁ = <strong>${R1} Ом</strong>, R₂ = <strong>${R2} Ом</strong></div><div class="pt-1 text-teal-800 font-semibold">Табу керек: I — ?, U₁ — ?, U₂ — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Ом заңы',
+                            ratio: 0.3,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>${isParallel ? 'R = (R₁ · R₂) / (R₁ + R₂)' : 'R = R₁ + R₂'}</div><div>I = U / R</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Сан мәндерін қою',
+                            ratio: 0.65,
+                            content: `<div class="text-xs font-mono space-y-1"><div>R = <strong>${R_total.toFixed(2)} Ом</strong></div><div>I = ${U} / ${R_total.toFixed(2)} = <strong>${I.toFixed(2)} А</strong></div><div>U₁ = <strong>${U1.toFixed(2)} В</strong>, U₂ = <strong>${U2.toFixed(2)} В</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: I = ${I.toFixed(2)} А; U₁ = ${U1.toFixed(2)} В; U₂ = ${U2.toFixed(2)} В.</div><p class="text-graphite-700">${isParallel ? 'Параллель жалғанған тармақтарда кернеу бірдей, ал токтар кедергіге кері пропорционал бөлінеді.' : 'Тізбектей жалғанғанда барлық бөлікте ток күші бірдей, ал кернеу кедергіге тура пропорционал бөлінеді.'}</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 6. MOMENTUM & COLLISION ---
+            if (type === 'collision') {
+                const masses = extractAllNumbersWithUnit(lower, 'кг');
+                const m = masses[0] ?? 2;
+                const m2 = masses[1] ?? 3;
+                const vels = extractAllNumbersWithUnit(lower, 'м\\/с');
+                const v0 = vels[0] ?? 6;
+                const opposite = hasWord(lower, 'қарсы|қарама-қарсы');
+                let v2_0 = vels[1] ?? 0;
+                if (opposite && v2_0 > 0) v2_0 = -v2_0;
+
+                const v_end = (m * v0 + m2 * v2_0) / Math.max(0.01, m + m2);
+
+                return {
+                    type: 'collision',
+                    badge: 'Импульстің сақталу заңы',
+                    title: 'Екі дененің өзара әрекеттесуі және соқтығысуы',
+                    totalDuration: 3.0,
+                    targetHighlightRatio: 0.5,
+                    params: { m, m2, v0, v2_0, v_end },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>m₁ = <strong>${m} кг</strong>, υ₁ = <strong>${v0} м/с</strong></div><div>m₂ = <strong>${m2} кг</strong>, υ₂ = <strong>${v2_0} м/с</strong></div><div class="pt-1 text-teal-800 font-semibold">Табу керек: υ — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Импульстің сақталу заңы',
+                            ratio: 0.35,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>m₁ · υ₁ + m₂ · υ₂ = (m₁ + m₂) · υ</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Соқтығысу сәті',
+                            ratio: 0.55,
+                            content: `<div class="text-xs font-mono space-y-1"><div>υ = (${m}·${v0} + ${m2}·(${v2_0})) / (${m} + ${m2}) = <strong>${v_end.toFixed(2)} м/с</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: Соқтығысудан кейінгі жылдамдық υ = ${v_end.toFixed(2)} м/с.</div><p class="text-graphite-700">Тұйық жүйеде денелердің импульстерінің векторлық қосындысы өзгермейді.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 7. GEOMETRIC OPTICS (THIN LENS) ---
+            if (type === 'optics_lens') {
+                const distancesM = extractAllNumbersWithUnit(lower, 'м');
+                const F_focus = extractNumber(lower, [/фокус\w*\s*(\d+(?:\.\d+)?)/, /\bf\s*=\s*(\d+(?:\.\d+)?)/], distancesM[0] ?? 0.2);
+                const d_obj = extractNumber(lower, [/қашықтықта\s*(\d+(?:\.\d+)?)/, /\bd\s*=\s*(\d+(?:\.\d+)?)/], distancesM[1] ?? 0.3);
+                const f_img = Math.abs(d_obj - F_focus) > 1e-4 ? (d_obj * F_focus) / (d_obj - F_focus) : 2.0;
+
+                return {
+                    type: 'optics_lens',
+                    badge: 'Геометриялық оптика',
+                    title: 'Жұқа линзада сәулелер жолын салу және кескін алу',
+                    totalDuration: 2.5,
+                    targetHighlightRatio: 0.85,
+                    params: { F_focus, d_obj, f_img },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Оптикалық параметрлер',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>F = <strong>${(F_focus * 100).toFixed(1)} см</strong> (${F_focus.toFixed(2)} м)</div><div>d = <strong>${(d_obj * 100).toFixed(1)} см</strong> (${d_obj.toFixed(2)} м)</div><div class="pt-1 text-teal-800 font-semibold">Табу керек: f — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Жұқа линза формуласы',
+                            ratio: 0.4,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>1 / F = 1 / d + 1 / f</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Сәулелер қиылысуы',
+                            ratio: 0.85,
+                            content: `<div class="text-xs font-mono space-y-1"><div>f = (d · F) / (d − F) = <strong>${f_img.toFixed(2)} м</strong> (${(f_img * 100).toFixed(1)} см)</div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: Кескін линзадан f = ${(f_img * 100).toFixed(1)} см қашықтықта (${f_img >= 0 ? 'нақты, төңкерілген' : 'жалған, тура'}).</div><p class="text-graphite-700">Түскен сәуле линзадан сынғаннан кейін шыққан сәуле түрінде кескінді қалыптастырады.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 8. HARMONIC OSCILLATION ---
+            if (type === 'oscillation') {
+                const m = extractNumber(lower, [/массасы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг/], 0.4);
+                const k_spring = extractNumber(lower, [/қатаңдығ\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*н\/м/], 40);
+                const l_pend = extractNumber(lower, [/ұзындығ\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*м(?![a-zа-яәіңғүұқөһ0-9/])/], 0);
+                const isMathPendulum = l_pend > 0 && !lower.includes('серіппе') && !lower.includes('н/м');
+                const T_period = isMathPendulum
+                    ? 2 * Math.PI * Math.sqrt(l_pend / g)
+                    : 2 * Math.PI * Math.sqrt(m / Math.max(0.1, k_spring));
+
+                return {
+                    type: 'oscillation',
+                    badge: 'Гармоникалық тербелістер',
+                    title: isMathPendulum ? 'Математикалық маятниктің тербеліс периоды' : 'Серіппелі маятниктің гармоникалық тербелісі',
+                    totalDuration: Math.max(2.0, Math.min(5.0, T_period * 2)),
+                    targetHighlightRatio: 0.5,
+                    params: { m, k_spring, l_pend, T_period, isMathPendulum },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>${isMathPendulum ? `l = <strong>${l_pend} м</strong>, g = <strong>${g} м/с²</strong>` : `m = <strong>${m} кг</strong>, k = <strong>${k_spring} Н/м</strong>`}</div><div class="pt-1 text-teal-800 font-semibold">Табу керек: T — ?, ν — ?</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Тербеліс периоды',
+                            ratio: 0.3,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>${isMathPendulum ? 'T = 2π · √(l / g)' : 'T = 2π · √(m / k)'};   ν = 1 / T</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Сан мәндерін қою',
+                            ratio: 0.6,
+                            content: `<div class="text-xs font-mono space-y-1"><div>T ≈ <strong>${T_period.toFixed(2)} с</strong></div><div>ν = 1 / ${T_period.toFixed(2)} ≈ <strong>${(1 / T_period).toFixed(2)} Гц</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: T ≈ ${T_period.toFixed(2)} с; Жиілік ν ≈ ${(1 / T_period).toFixed(2)} Гц.</div><p class="text-graphite-700">Тепе-теңдік күйіне бағытталған қайтарушы күш периодты гармоникалық тербеліс тудырады.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 9. THERMODYNAMICS & GAS LAWS ---
+            if (type === 'thermodynamics') {
+                const temps = extractAllNumbersWithUnit(lower, 'к');
+                const vols = extractAllNumbersWithUnit(lower, 'л|м³|м3');
+                const T1 = temps[0] ?? 300;
+                const V1 = vols[0] ?? 2;
+                let T2, V2;
+                if (temps.length >= 2) {
+                    T2 = temps[1];
+                    V2 = V1 * (T2 / Math.max(1, T1));
+                } else if (vols.length >= 2) {
+                    V2 = vols[1];
+                    T2 = T1 * (V2 / Math.max(0.01, V1));
+                } else {
+                    V2 = V1 * 2;
+                    T2 = T1 * 2;
+                }
+
+                return {
+                    type: 'thermodynamics',
+                    badge: 'Молекулалық физика',
+                    title: 'Поршень астындағы идеал газдың ұлғаю процесі',
+                    totalDuration: 2.8,
+                    targetHighlightRatio: 0.8,
+                    params: { T1, T2, V1, V2 },
+                    steps: [
+                        {
+                            num: 1,
+                            title: 'Берілгені және ХБЖ',
+                            tag: 'Бастапқы шарт',
+                            ratio: 0,
+                            content: `<div class="space-y-1 text-xs font-mono"><div>T₁ = <strong>${T1.toFixed(1)} К</strong>, V₁ = <strong>${V1} л</strong></div><div>${temps.length >= 2 ? `T₂ = <strong>${T2.toFixed(1)} К</strong>` : `V₂ = <strong>${V2} л</strong>`}</div></div>`
+                        },
+                        {
+                            num: 2,
+                            title: 'Физикалық заң мен формула',
+                            tag: 'Гей-Люссак заңы',
+                            ratio: 0.4,
+                            content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>V₁ / T₁ = V₂ / T₂  (P = const)</div></div>`
+                        },
+                        {
+                            num: 3,
+                            title: 'Есептеу жолы',
+                            tag: 'Газ күйінің өзгеруі',
+                            ratio: 0.8,
+                            content: `<div class="text-xs font-mono space-y-1"><div>T₂ = <strong>${T2.toFixed(1)} К</strong>, V₂ = <strong>${V2.toFixed(2)} л</strong></div></div>`
+                        },
+                        {
+                            num: 4,
+                            title: 'Жауабы және физикалық мағынасы',
+                            tag: 'Қорытынды',
+                            ratio: 1.0,
+                            content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: T₂ = ${T2.toFixed(1)} К; V₂ = ${V2.toFixed(2)} л.</div><p class="text-graphite-700">Қысым тұрақты болғанда газ қыздырылса, молекулалардың қозғалысы жылдамдап, поршень жоғары көтеріледі.</p></div>`
+                        }
+                    ]
+                };
+            }
+
+            // --- 10. HYDROSTATICS ---
+            if (type === 'hydrostatics') {
+                const rho = extractNumber(lower, [/тығызды\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг\/м[³3]/], 1000);
+                const h = extractNumber(lower, [/тереңді\w*\s*(\d+(?:\.\d+)?)/, /биікті\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*м(?![a-zа-яәіңғүұқөһ0-9/])/], 2);
+                const P = rho * g * h;
+
+                return {
+                    type: 'hydrostatics',
+                    badge: 'Гидростатика • Қысым',
+                    title: 'Сұйық бағанының гидростатикалық қысымы',
+                    totalDuration: 2.2,
+                    targetHighlightRatio: 1.0,
+                    params: { rho, h, g, P },
+                    steps: [
+                        { num: 1, title: 'Берілгені және ХБЖ', tag: 'Бастапқы шарт', ratio: 0, content: `<div class="text-xs font-mono space-y-1"><div>ρ = <strong>${rho} кг/м³</strong>, h = <strong>${h} м</strong>, g = <strong>${g} м/с²</strong></div><div class="text-teal-800 font-semibold">Табу керек: P — ?</div></div>` },
+                        { num: 2, title: 'Физикалық заң және формула', tag: 'Гидростатикалық қысым', ratio: 0.4, content: `<div class="formula-box p-2.5 rounded-lg text-xs"><div>P = ρ · g · h</div></div>` },
+                        { num: 3, title: 'Есептеу жолы', tag: 'Сан мәндерін қою', ratio: 1.0, content: `<div class="text-xs font-mono">P = ${rho} · ${g} · ${h} = <strong>${P.toFixed(0)} Па</strong></div>` },
+                        { num: 4, title: 'Жауабы және физикалық мағынасы', tag: 'Қорытынды', ratio: 1.0, content: `<div class="text-xs space-y-1"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: P = ${P.toFixed(0)} Па (${(P / 1000).toFixed(2)} кПа).</div><p class="text-graphite-700">Сұйық қысымы тереңдікке және сұйықтың тығыздығына тура пропорционал артады.</p></div>` }
+                    ]
+                };
+            }
+
+            // --- 11. DEFAULT: STRAIGHT-LINE KINEMATICS, DYNAMICS & WORK/POWER ---
+            const m = extractNumber(lower, [/массасы\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*кг/], 5);
+            const F_given = extractNumber(lower, [/күш\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*н(?![a-zа-яәіңғүұқөһ0-9/])/], null);
+            const a_given = extractNumber(lower, [/үдеу\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*м\/с[²2]/], null);
+            const vels = extractAllNumbersWithUnit(lower, 'м\\/с');
+            const t_given = extractNumber(lower, [/(\d+(?:\.\d+)?)\s*с(?![a-zа-яәіңғүұқөһ0-9/])/], 4);
+            const s_given = extractNumber(lower, [/жол\w*\s*(\d+(?:\.\d+)?)/, /қашықты\w*\s*(\d+(?:\.\d+)?)/, /(\d+(?:\.\d+)?)\s*м(?![a-zа-яәіңғүұқөһ0-9/])/], null);
+
+            let v0 = 0, a = 2, F = 10, v_end = 8, S = 16;
+            if (vels.length >= 2) {
+                v0 = vels[0];
+                v_end = vels[1];
+                a = t_given > 0 ? (v_end - v0) / t_given : 0;
+                F = m * a;
+                S = v0 * t_given + 0.5 * a * t_given * t_given;
+            } else if (F_given !== null) {
+                F = F_given;
+                v0 = vels[0] ?? 0;
+                a = m > 0 ? F / m : 2;
+                v_end = v0 + a * t_given;
+                S = s_given !== null ? s_given : (v0 * t_given + 0.5 * a * t_given * t_given);
+            } else if (a_given !== null) {
+                a = a_given;
+                v0 = vels[0] ?? 0;
+                F = m * a;
+                v_end = v0 + a * t_given;
+                S = s_given !== null ? s_given : (v0 * t_given + 0.5 * a * t_given * t_given);
+            } else if (vels.length === 1) {
+                // Uniform straight-line motion (бірқалыпты қозғалыс)
+                v0 = vels[0];
+                v_end = v0;
+                a = 0;
+                F = 0;
+                S = s_given !== null ? s_given : v0 * t_given;
+            } else {
+                F = 20;
+                a = F / m;
+                v_end = a * t_given;
+                S = 0.5 * a * t_given * t_given;
+            }
+
+            const A_work = Math.abs(F * S);
+            const N_power = t_given > 0 ? A_work / t_given : 0;
+
+            return {
+                type: 'linear_motion',
+                badge: 'Кинематика және Динамика',
+                title: a === 0 ? 'Түзусызықты бірқалыпты қозғалыс' : 'Түзусызықты бірқалыпты үдемелі қозғалыс',
+                totalDuration: Math.max(1.5, Math.min(5.0, t_given)),
+                targetHighlightRatio: 1.0,
+                params: { m, F, v0, v_end, a, S, A_work, N_power },
+                steps: [
+                    {
+                        num: 1,
+                        title: 'Берілгені және ХБЖ',
+                        tag: 'Бастапқы шарт',
+                        ratio: 0,
+                        content: `<div class="space-y-1 text-xs font-mono"><div>m = <strong>${m} кг</strong>, υ₀ = <strong>${v0.toFixed(2)} м/с</strong></div><div>t = <strong>${t_given} с</strong>${F_given !== null ? `, F = <strong>${F} Н</strong>` : ''}</div><div class="pt-1 text-teal-800 font-semibold">Табу керек: a — ?, υ — ?, S — ?</div></div>`
+                    },
+                    {
+                        num: 2,
+                        title: 'Физикалық заң мен формула',
+                        tag: 'Кинематика және Ньютон заңы',
+                        ratio: 0.35,
+                        content: `<div class="formula-box p-2.5 rounded-lg text-xs space-y-1"><div>a = F / m = (υ − υ₀) / t</div><div>S = υ₀ · t + (a · t²) / 2</div><div>A = F · S;   N = A / t</div></div>`
+                    },
+                    {
+                        num: 3,
+                        title: 'Есептеу жолы',
+                        tag: 'Сан мәндерін қою',
+                        ratio: 0.75,
+                        content: `<div class="text-xs font-mono space-y-1"><div>a = <strong>${a.toFixed(2)} м/с²</strong>, υ = <strong>${v_end.toFixed(2)} м/с</strong></div><div>S = <strong>${S.toFixed(2)} м</strong></div><div>A = <strong>${A_work.toFixed(1)} Дж</strong>, N = <strong>${N_power.toFixed(1)} Вт</strong></div></div>`
+                    },
+                    {
+                        num: 4,
+                        title: 'Жауабы және физикалық мағынасы',
+                        tag: 'Қорытынды',
+                        ratio: 1.0,
+                        content: `<div class="text-xs space-y-1.5"><div class="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold">Жауабы: a = ${a.toFixed(2)} м/с²; υ = ${v_end.toFixed(2)} м/с; S = ${S.toFixed(2)} м.</div><p class="text-graphite-700">${a === 0 ? 'Қорытқы күш нөлге тең болғандықтан дене тұрақты жылдамдықпен бірқалыпты қозғалады.' : 'Тұрақты күш әсерінен дене бірқалыпты үдемелі қозғалып, жылдамдығы пропорционал өзгереді.'}</p></div>`
+                    }
+                ]
+            };
+        }
+
+        // ==========================================
+        // 3. UI & STEP-BY-STEP INTERACTION
+        // ==========================================
+        function setLoadingState(loading) {
+            appState.isAnalyzing = loading;
+            const btn = document.getElementById('visualizeBtn');
+            const btnText = document.getElementById('visualizeBtnText');
+            const btnIcon = document.getElementById('visualizeBtnIcon');
+            const spinner = document.getElementById('visualizeSpinner');
+            const overlay = document.getElementById('canvasLoadingOverlay');
+
+            btn.disabled = loading;
+            btnText.textContent = loading ? 'Есеп талдануда...' : 'Есепті тірілту';
+            btnIcon.classList.toggle('hidden', loading);
+            spinner.classList.toggle('hidden', !loading);
+            overlay.classList.toggle('hidden', !loading);
+        }
+
+        function applyAnalyzedModel(analyzed) {
+            // Completely overwrite old problem state so nothing leaks from prior problems
+            appState.modelType = analyzed.type;
+            appState.params = { ...analyzed.params };
+            appState.solutionSteps = [...analyzed.steps];
+            appState.totalDuration = Math.max(0.8, safeNum(analyzed.totalDuration, 2.0));
+            appState.targetHighlightRatio = Math.min(1, Math.max(0, safeNum(analyzed.targetHighlightRatio, 1.0)));
+            appState.revealedCount = 1;
+            appState.simTime = 0;
+            appState.isPlaying = true;
+            appState.lastFrameTime = null;
+
+            document.getElementById('detectedModelBadge').textContent = analyzed.badge;
+            document.getElementById('simTitle').textContent = analyzed.title;
+            document.getElementById('totalTimeLabel').textContent = appState.totalDuration.toFixed(2) + ' с';
+            document.getElementById('stepTotalCount').textContent = appState.solutionSteps.length || 4;
+
+            const selectEl = document.getElementById('modelTypeSelect');
+            if (selectEl && selectEl.value !== analyzed.type) {
+                selectEl.value = analyzed.type;
+            }
+
+            updatePlayPauseUI();
+            renderSteps();
+            drawSimulation();
+        }
+
+        function manualSwitchModel(newType) {
+            const text = document.getElementById('problemInput').value.trim();
+            const analyzed = analyzeAndSolveKazakhProblemLocal(text, newType);
+            applyAnalyzedModel(analyzed);
+            showToast(`Модель ауыстырылды: ${analyzed.badge}`);
+        }
+
+        function showToast(message) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastText').textContent = message;
+            banner.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        function loadPreset(presetKey) {
+            const preset = PRESETS[presetKey];
+            if (!preset) return;
+            document.getElementById('problemInput').value = preset.text;
+            clearUploadedImage();
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.remove('border-graphite-900', 'bg-cream-200/80');
+                btn.classList.add('border-cream-300', 'bg-cream-100');
+                const badge = btn.querySelector('span');
+                if (badge) {
+                    badge.classList.remove('bg-graphite-900', 'text-cream-50');
+                    badge.classList.add('bg-cream-300', 'text-graphite-900');
+                }
+            });
+            const activeBtn = document.getElementById('preset-' + presetKey);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-cream-300', 'bg-cream-100');
+                activeBtn.classList.add('border-graphite-900', 'bg-cream-200/80');
+                const badge = activeBtn.querySelector('span');
+                if (badge) {
+                    badge.classList.remove('bg-cream-300', 'text-graphite-900');
+                    badge.classList.add('bg-graphite-900', 'text-cream-50');
+                }
+            }
+
+            const analyzed = analyzeAndSolveKazakhProblemLocal(preset.text);
+            applyAnalyzedModel(analyzed);
+        }
+
+        function processProblemText(notify = true) {
+            if (appState.isAnalyzing) return;
+            const text = document.getElementById('problemInput').value.trim();
+            if (!text && !appState.uploadedImageBase64) {
+                showToast('Алдымен есеп мәтінін жазыңыз немесе сурет жүктеңіз');
+                return;
+            }
+
+            setLoadingState(true);
+            try {
+                const analyzed = analyzeAndSolveKazakhProblemLocal(
+                    text || 'Массасы 5 кг денеге 20 Н күш 4 с әсер етеді'
+                );
+                applyAnalyzedModel(analyzed);
+                if (notify) {
+                    showToast(`«${analyzed.badge}» моделі тірілтілді`);
+                }
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        function renderSteps() {
+            const container = document.getElementById('stepsContainer');
+            container.innerHTML = '';
+
+            const totalSteps = appState.solutionSteps.length || 4;
+            document.getElementById('stepCounter').textContent = appState.revealedCount;
+            document.getElementById('stepTotalCount').textContent = totalSteps;
+
+            const nextBtn = document.getElementById('nextStepBtn');
+            nextBtn.classList.toggle('opacity-50', appState.revealedCount >= totalSteps);
+            nextBtn.classList.toggle('cursor-not-allowed', appState.revealedCount >= totalSteps);
+
+            appState.solutionSteps.forEach((step, idx) => {
+                const isRevealed = idx < appState.revealedCount;
+                const card = document.createElement('div');
+                card.className = `step-card rounded-xl border p-3.5 ${
+                    isRevealed
+                        ? 'bg-white border-cream-300 shadow-xs'
+                        : 'bg-cream-100/70 border-dashed border-cream-400 cursor-pointer hover:bg-cream-200/60'
+                }`;
+
+                if (!isRevealed) {
+                    card.onclick = () => revealNextStep();
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-graphite-700">
+                                <span class="w-5 h-5 rounded-md bg-cream-300 text-graphite-800 flex items-center justify-center text-[11px]">${step.num}</span>
+                                ${step.title}
+                            </span>
+                            <span class="text-[11px] font-medium text-graphite-700 bg-cream-200 px-2 py-0.5 rounded-md">Жабық</span>
+                        </div>
+                        <div class="py-4 text-center text-xs text-graphite-700">Ашу үшін басыңыз немесе «Келесі қадамды ашу» таңдаңыз</div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-cream-200">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-graphite-900">
+                                <span class="w-5 h-5 rounded-md bg-graphite-900 text-cream-50 flex items-center justify-center text-[11px]">${step.num}</span>
+                                ${step.title}
+                            </span>
+                            <button onclick="syncAnimationToStep(${step.ratio})" class="text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2 py-0.5 rounded-md transition">
+                                ${step.tag} ↗
+                            </button>
+                        </div>
+                        <div>${step.content}</div>
+                    `;
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function revealNextStep() {
+            const totalSteps = appState.solutionSteps.length || 4;
+            if (appState.revealedCount < totalSteps) {
+                appState.revealedCount++;
+                const activeStep = appState.solutionSteps[appState.revealedCount - 1];
+                renderSteps();
+                if (appState.analyzeMode && activeStep && typeof activeStep.ratio === 'number') {
+                    syncAnimationToStep(activeStep.ratio);
+                }
+            }
+        }
+
+        function revealAllSteps() {
+            appState.revealedCount = appState.solutionSteps.length || 4;
+            renderSteps();
+            if (appState.analyzeMode && appState.targetHighlightRatio !== null) {
+                syncAnimationToStep(appState.targetHighlightRatio);
+            }
+        }
+
+        function syncAnimationToStep(ratio) {
+            appState.isPlaying = false;
+            appState.simTime = Math.min(1, Math.max(0, ratio)) * appState.totalDuration;
+            updatePlayPauseUI();
+            drawSimulation();
+        }
+
+        function toggleAnalyzeMode() {
+            appState.analyzeMode = !appState.analyzeMode;
+            document.getElementById('analyzeModeLabel').textContent = appState.analyzeMode ? 'Қосулы' : 'Өшірулі';
+            document.getElementById('analyzeDot').className = `w-2 h-2 rounded-full ${appState.analyzeMode ? 'bg-teal-400' : 'bg-cream-400'}`;
+            showToast(appState.analyzeMode ? 'Талдау режимі қосылды' : 'Талдау режимі өшірілді');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                document.getElementById('uploadedImagePreview').src = dataUrl;
+                document.getElementById('imageFileName').textContent = file.name;
+                document.getElementById('imagePreviewBox').classList.remove('hidden');
+                const parts = dataUrl.split(',');
+                appState.uploadedImageMime = file.type || 'image/png';
+                appState.uploadedImageBase64 = parts[1] || null;
+                showToast('Сурет жүктелді. «Есепті тірілту» батырмасын басыңыз');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadedImage() {
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreviewBox').classList.add('hidden');
+            appState.uploadedImageBase64 = null;
+            appState.uploadedImageMime = null;
+        }
+
+        // ==========================================
+        // 4. ISOLATED CANVAS RENDERING (NO STALE FRAMES)
+        // ==========================================
+        function drawSimulation() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = canvas.width / dpr;
+            const h = canvas.height / dpr;
+            if (w <= 0 || h <= 0) return;
+
+            // 1. Always clear entire canvas completely before drawing new frame
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            drawGridBackground(w, h);
+
+            const ratio = Math.min(1, Math.max(0, appState.simTime / appState.totalDuration));
+            document.getElementById('timeScrubber').value = Math.round(ratio * 1000);
+            document.getElementById('progressPercent').textContent = Math.round(ratio * 100) + '%';
+
+            try {
+                switch (appState.modelType) {
+                    case 'free_fall':
+                        renderEnergyScene(w, h, ratio);
+                        break;
+                    case 'energy_pendulum_or_track':
+                        renderTrackScene(w, h, ratio);
+                        break;
+                    case 'incline':
+                        renderInclineScene(w, h, ratio);
+                        break;
+                    case 'projectile':
+                        renderProjectileScene(w, h, ratio);
+                        break;
+                    case 'circuit':
+                        renderCircuitScene(w, h, ratio);
+                        break;
+                    case 'collision':
+                        renderCollisionScene(w, h, ratio);
+                        break;
+                    case 'optics_lens':
+                        renderOpticsScene(w, h, ratio);
+                        break;
+                    case 'oscillation':
+                        renderOscillationScene(w, h, ratio);
+                        break;
+                    case 'thermodynamics':
+                        renderThermoScene(w, h, ratio);
+                        break;
+                    case 'hydrostatics':
+                        renderHydroScene(w, h, ratio);
+                        break;
+                    default:
+                        renderLinearMotionScene(w, h, ratio);
+                        break;
+                }
+            } catch (err) {
+                renderSafeFallbackScene(w, h);
+            } finally {
+                ctx.restore();
+            }
+        }
+
+        function renderSafeFallbackScene(w, h) {
+            ctx.fillStyle = '#1E2022';
+            ctx.font = '600 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Физикалық модель параметрлері жаңартылды', w / 2, h / 2);
+            ctx.textAlign = 'left';
+        }
+
+        function renderEnergyScene(w, h, ratio) {
+            const p = appState.params;
+            const g = safeNum(p.g, 10);
+            const H = Math.max(0.5, safeNum(p.H, 20));
+            const m = Math.max(0.05, safeNum(p.m, 2));
+            const hTarget = Math.min(H, Math.max(0, safeNum(p.hTarget, H * 0.25)));
+            const E_total = Math.max(0.1, safeNum(p.E_total, m * g * H));
+
+            const t = ratio * appState.totalDuration;
+            const currentH = Math.max(0, H - 0.5 * g * t * t);
+            const currentV = g * t;
+            const Ep = m * g * currentH;
+            const Ek = Math.max(0, E_total - Ep);
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>t = <strong>${t.toFixed(2)} с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>h = <strong>${currentH.toFixed(1)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>υ = <strong>${currentV.toFixed(1)} м/с</strong></span>
+            `;
+
+            const groundY = h - 38;
+            const topY = 44;
+            const fallSpan = groundY - topY;
+
+            ctx.fillStyle = '#E2DDD3';
+            ctx.fillRect(0, groundY, w, h - groundY);
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(w, groundY);
+            ctx.stroke();
+
+            const towerX = Math.min(w * 0.28, 170);
+            const targetLineY = topY + (1 - hTarget / H) * fallSpan;
+
+            ctx.strokeStyle = '#0F766E';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(towerX - 50, targetLineY);
+            ctx.lineTo(towerX + 60, targetLineY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#0F766E';
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(`h = ${hTarget.toFixed(1)} м`, towerX + 28, targetLineY - 5);
+
+            const bodyY = topY + (1 - currentH / H) * fallSpan;
+            if (currentV > 0.3) {
+                drawArrow(ctx, towerX, bodyY + 15, towerX, bodyY + 15 + Math.min(60, currentV * 2), '#BE123C', 'υ');
+            }
+
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.arc(towerX, bodyY, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#F7F5F0';
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${m}кг`, towerX, bodyY + 3.5);
+            ctx.textAlign = 'left';
+
+            const chartStartX = Math.max(w * 0.52, 260);
+            const barWidth = Math.min(48, (w - chartStartX - 60) / 3.5);
+            const maxBarH = groundY - topY - 15;
+            const bars = [
+                { label: 'Ep (Потенц.)', value: Ep, color: '#1D4ED8' },
+                { label: 'Ek (Кинет.)', value: Ek, color: '#D97706' },
+                { label: 'E (Толық)', value: E_total, color: '#0F766E' }
+            ];
+
+            bars.forEach((bar, i) => {
+                const bx = chartStartX + i * (barWidth + 24);
+                const bh = (bar.value / E_total) * maxBarH;
+                const by = groundY - bh;
+                ctx.fillStyle = '#EFECE6';
+                ctx.fillRect(bx, groundY - maxBarH, barWidth, maxBarH);
+                ctx.fillStyle = bar.color;
+                ctx.beginPath();
+                ctx.roundRect(bx, by, barWidth, bh, [6, 6, 0, 0]);
+                ctx.fill();
+                ctx.fillStyle = '#1E2022';
+                ctx.font = '700 11px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${Math.round(bar.value)} Дж`, bx + barWidth / 2, by - 6);
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText(bar.label, bx + barWidth / 2, groundY + 18);
+            });
+            ctx.textAlign = 'left';
+        }
+
+        function renderTrackScene(w, h, ratio) {
+            const p = appState.params;
+            const H = safeNum(p.H, 8);
+            const g = safeNum(p.g, 10);
+            const v_bottom = safeNum(p.v_bottom, Math.sqrt(2 * g * H));
+            const curV = v_bottom * Math.sin(ratio * Math.PI * 0.5);
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>h = <strong>${(H * (1 - ratio)).toFixed(1)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>υ = <strong>${curV.toFixed(2)} м/с</strong></span>
+            `;
+
+            const groundY = h - 42;
+            const startX = 70;
+            const endX = w - 70;
+            const topY = 58;
+
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(startX, topY);
+            ctx.quadraticCurveTo(startX + (endX - startX) * 0.35, groundY, endX, groundY);
+            ctx.stroke();
+
+            const t = ratio;
+            const bx = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * (startX + (endX - startX) * 0.35) + t * t * endX;
+            const by = (1 - t) * (1 - t) * topY + 2 * (1 - t) * t * groundY + t * t * groundY;
+
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.arc(bx, by - 11, 11, 0, Math.PI * 2);
+            ctx.fill();
+            drawArrow(ctx, bx, by - 11, bx + Math.min(55, curV * 3.5), by - 11, '#D97706', 'υ');
+        }
+
+        function renderInclineScene(w, h, ratio) {
+            const p = appState.params;
+            const angleDeg = safeNum(p.angleDeg, 30);
+            const rad = (angleDeg * Math.PI) / 180;
+            const m = safeNum(p.m, 4);
+            const H = safeNum(p.H, 10);
+            const mu = safeNum(p.mu, 0.2);
+            const L = Math.max(0.5, safeNum(p.S, H / Math.max(0.05, Math.sin(rad))));
+            const a = safeNum(p.a, 2);
+            const t = ratio * appState.totalDuration;
+            const dist = Math.min(L, 0.5 * a * t * t);
+            const currentV = a * t;
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>t = <strong>${t.toFixed(2)} с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>S = <strong>${dist.toFixed(1)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>υ = <strong>${currentV.toFixed(2)} м/с</strong></span>
+            `;
+
+            const groundY = h - 42;
+            const visualAngle = Math.min(Math.max(rad, 0.25), 0.78);
+            let rampH = groundY - 55;
+            let rampW = rampH / Math.tan(visualAngle);
+            if (rampW > w - 150) {
+                rampW = w - 150;
+                rampH = rampW * Math.tan(visualAngle);
+            }
+
+            const topX = 70;
+            const topY = groundY - rampH;
+            const bottomX = topX + rampW;
+
+            ctx.fillStyle = '#EFECE6';
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(topX, topY);
+            ctx.lineTo(bottomX, groundY);
+            ctx.lineTo(topX, groundY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#3A3E45';
+            ctx.font = '600 12px Inter, sans-serif';
+            ctx.fillText(`h = ${H.toFixed(1)} м`, topX - 58, topY + rampH / 2);
+            ctx.fillText(`α = ${angleDeg}°`, bottomX - 78, groundY - 10);
+
+            const progress = Math.min(1, dist / L);
+            const blockCenterX = topX + progress * (bottomX - topX);
+            const blockCenterY = topY + progress * (groundY - topY);
+
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(visualAngle);
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.roundRect(-21, -26, 42, 26, 4);
+            ctx.fill();
+            ctx.fillStyle = '#F7F5F0';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${m} кг`, 0, -9);
+            ctx.textAlign = 'left';
+            drawArrow(ctx, 0, -26, 0, -64, '#0F766E', 'N');
+            if (mu > 0) drawArrow(ctx, -21, -13, -55, -13, '#D97706', 'Fүйк');
+            ctx.restore();
+
+            drawArrow(ctx, blockCenterX, blockCenterY - 12, blockCenterX, blockCenterY + 34, '#BE123C', 'mg');
+        }
+
+        function renderProjectileScene(w, h, ratio) {
+            const p = appState.params;
+            const angleDeg = safeNum(p.angleDeg, 45);
+            const rad = (angleDeg * Math.PI) / 180;
+            const v0 = safeNum(p.v0, 20);
+            const g = safeNum(p.g, 10);
+            const vx = v0 * Math.cos(rad);
+            const vy0 = v0 * Math.sin(rad);
+            const t_flight = Math.max(0.5, safeNum(p.t_flight, (2 * vy0) / g));
+            const H_max = Math.max(0.5, safeNum(p.H_max, 5));
+            const L_range = Math.max(1.0, safeNum(p.L_range, 10));
+
+            const t = ratio * t_flight;
+            const x = vx * t;
+            const y = Math.max(0, vy0 * t - 0.5 * g * t * t);
+            const vy = vy0 - g * t;
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>t = <strong>${t.toFixed(2)} с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>x = <strong>${x.toFixed(1)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>y = <strong>${y.toFixed(1)} м</strong></span>
+            `;
+
+            const groundY = h - 40;
+            const startX = 55;
+            const scale = Math.min((w - 110) / L_range, ((groundY - 50) * 0.85) / H_max);
+
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(w, groundY);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#9CA3AF';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            for (let i = 0; i <= 60; i++) {
+                const ti = (i / 60) * t_flight;
+                const px = startX + vx * ti * scale;
+                const py = groundY - Math.max(0, vy0 * ti - 0.5 * g * ti * ti) * scale;
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            const steps = Math.max(2, Math.round(ratio * 60));
+            for (let i = 0; i <= steps; i++) {
+                const ti = (i / steps) * t;
+                const px = startX + vx * ti * scale;
+                const py = groundY - Math.max(0, vy0 * ti - 0.5 * g * ti * ti) * scale;
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            const curPx = startX + x * scale;
+            const curPy = groundY - y * scale;
+            drawArrow(ctx, curPx, curPy, curPx + vx * 1.8, curPy, '#0F766E', 'υₓ');
+            if (Math.abs(vy) > 0.4) drawArrow(ctx, curPx, curPy, curPx, curPy - vy * 1.8, '#BE123C', 'υᵧ');
+
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.arc(curPx, curPy, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function renderCircuitScene(w, h) {
+            const p = appState.params;
+            const U = safeNum(p.U, 12);
+            const R1 = safeNum(p.R1, 4);
+            const R2 = safeNum(p.R2, 2);
+            const I = safeNum(p.I, 2);
+            const U1 = safeNum(p.U1, 8);
+            const U2 = safeNum(p.U2, 4);
+            const isParallel = Boolean(p.isParallel);
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>I = <strong>${I.toFixed(2)} А</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>U₁ = <strong>${U1.toFixed(2)} В</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>U₂ = <strong>${U2.toFixed(2)} В</strong></span>
+            `;
+
+            const padX = Math.max(75, w * 0.16);
+            const left = padX;
+            const right = w - padX;
+            const top = 56;
+            const bottom = h - 56;
+            const midY = (top + bottom) / 2;
+
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2.6;
+            ctx.strokeRect(left, top, right - left, bottom - top);
+
+            ctx.fillStyle = '#FAF8F4';
+            ctx.fillRect(left - 16, midY - 18, 32, 36);
+            ctx.beginPath();
+            ctx.moveTo(left - 16, midY - 8);
+            ctx.lineTo(left + 16, midY - 8);
+            ctx.stroke();
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(left - 9, midY + 8);
+            ctx.lineTo(left + 9, midY + 8);
+            ctx.stroke();
+            ctx.lineWidth = 2.6;
+
+            ctx.fillStyle = '#1E2022';
+            ctx.font = '700 12px JetBrains Mono, monospace';
+            ctx.fillText(`U = ${U} В`, left - 68, midY + 4);
+
+            if (!isParallel) {
+                drawResistorBox(ctx, left + (right - left) * 0.35, top, `R₁ = ${R1} Ом`, `U₁ = ${U1.toFixed(1)} В`);
+                drawResistorBox(ctx, left + (right - left) * 0.72, top, `R₂ = ${R2} Ом`, `U₂ = ${U2.toFixed(1)} В`);
+            } else {
+                const branchLeft = left + (right - left) * 0.32;
+                const branchRight = left + (right - left) * 0.72;
+                const upperY = top + (bottom - top) * 0.32;
+                const lowerY = top + (bottom - top) * 0.68;
+
+                ctx.fillStyle = '#FAF8F4';
+                ctx.fillRect(branchLeft + 2, top - 6, branchRight - branchLeft - 4, 12);
+
+                ctx.beginPath();
+                ctx.moveTo(branchLeft, upperY);
+                ctx.lineTo(branchLeft, lowerY);
+                ctx.moveTo(branchRight, upperY);
+                ctx.lineTo(branchRight, lowerY);
+                ctx.moveTo(branchLeft, upperY);
+                ctx.lineTo(branchRight, upperY);
+                ctx.moveTo(branchLeft, lowerY);
+                ctx.lineTo(branchRight, lowerY);
+                ctx.stroke();
+
+                const midBranchX = (branchLeft + branchRight) / 2;
+                drawResistorBox(ctx, midBranchX, upperY, `R₁ = ${R1} Ом`, `I₁ = ${safeNum(p.I1, 0).toFixed(2)} А`);
+                drawResistorBox(ctx, midBranchX, lowerY, `R₂ = ${R2} Ом`, `I₂ = ${safeNum(p.I2, 0).toFixed(2)} А`);
+            }
+
+            const perimeter = 2 * ((right - left) + (bottom - top));
+            const speedOffset = (appState.simTime * (45 + I * 18)) % perimeter;
+            ctx.fillStyle = '#D97706';
+            for (let i = 0; i < 14; i++) {
+                const pos = ((i / 14) * perimeter + speedOffset) % perimeter;
+                const pt = getRectPoint(left, top, right, bottom, pos);
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function renderLinearMotionScene(w, h, ratio) {
+            const p = appState.params;
+            const m = safeNum(p.m, 5);
+            const v0 = safeNum(p.v0, 0);
+            const a = safeNum(p.a, 2);
+            const F = safeNum(p.F, m * a);
+            const t = ratio * appState.totalDuration;
+            const curV = Math.max(0, v0 + a * t);
+            const curS = Math.max(0, v0 * t + 0.5 * a * t * t);
+            const totalS = Math.max(1, safeNum(p.S, v0 * appState.totalDuration + 0.5 * a * appState.totalDuration * appState.totalDuration));
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>t = <strong>${t.toFixed(2)} с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>S = <strong>${curS.toFixed(1)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>υ = <strong>${curV.toFixed(2)} м/с</strong></span>
+            `;
+
+            const groundY = h - 65;
+            const trackStartX = 65;
+            const trackSpan = (w - 85) - trackStartX;
+
+            ctx.fillStyle = '#E2DDD3';
+            ctx.fillRect(0, groundY, w, h - groundY);
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(w, groundY);
+            ctx.stroke();
+
+            for (let i = 0; i <= 4; i++) {
+                const tx = trackStartX + (i / 4) * trackSpan;
+                ctx.strokeStyle = '#6B7280';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(tx, groundY);
+                ctx.lineTo(tx, groundY + 8);
+                ctx.stroke();
+                ctx.fillStyle = '#3A3E45';
+                ctx.font = '600 10px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${((i / 4) * totalS).toFixed(1)} м`, tx, groundY + 22);
+            }
+            ctx.textAlign = 'left';
+
+            const boxX = trackStartX + Math.min(1, curS / totalS) * trackSpan;
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.roundRect(boxX - 29, groundY - 42, 58, 36, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#3A3E45';
+            ctx.beginPath();
+            ctx.arc(boxX - 16, groundY - 5, 5, 0, Math.PI * 2);
+            ctx.arc(boxX + 16, groundY - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#F7F5F0';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${m} кг`, boxX, groundY - 20);
+            ctx.textAlign = 'left';
+
+            if (Math.abs(F) > 0.05) {
+                drawArrow(ctx, boxX + 29, groundY - 24, boxX + 75, groundY - 24, '#0F766E', `F = ${Math.abs(F).toFixed(1)} Н`);
+            }
+            if (curV > 0.1) {
+                drawArrow(ctx, boxX, groundY - 52, boxX + Math.min(68, 22 + curV * 2.2), groundY - 52, '#BE123C', 'υ');
+            }
+        }
+
+        function renderCollisionScene(w, h, ratio) {
+            const p = appState.params;
+            const m1 = safeNum(p.m, 2);
+            const m2 = safeNum(p.m2, 3);
+            const v1_0 = safeNum(p.v0, 6);
+            const v2_0 = safeNum(p.v2_0, 0);
+            const v_end = safeNum(p.v_end, (m1 * v1_0 + m2 * v2_0) / (m1 + m2));
+
+            const groundY = h - 62;
+            const centerX = w * 0.5;
+            let x1, x2, curV1, curV2;
+
+            if (ratio < 0.5) {
+                const sub = ratio / 0.5;
+                x1 = 75 + sub * (centerX - 102);
+                x2 = centerX + 28 + (1 - sub) * (w * 0.2);
+                curV1 = v1_0;
+                curV2 = v2_0;
+            } else {
+                const sub = (ratio - 0.5) / 0.5;
+                const shift = sub * Math.min(120, Math.abs(v_end) * 20 + 35) * (v_end >= 0 ? 1 : -1);
+                x1 = centerX - 27 + shift;
+                x2 = centerX + 27 + shift;
+                curV1 = v_end;
+                curV2 = v_end;
+            }
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>υ₁ = <strong>${curV1.toFixed(2)} м/с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>υ₂ = <strong>${curV2.toFixed(2)} м/с</strong></span>
+            `;
+
+            ctx.fillStyle = '#E2DDD3';
+            ctx.fillRect(0, groundY, w, h - groundY);
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(w, groundY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.roundRect(x1 - 26, groundY - 38, 52, 34, 6);
+            ctx.fill();
+            ctx.fillStyle = '#0F766E';
+            ctx.beginPath();
+            ctx.roundRect(x2 - 26, groundY - 38, 52, 34, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#F7F5F0';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${m1} кг`, x1, groundY - 17);
+            ctx.fillText(`${m2} кг`, x2, groundY - 17);
+            ctx.textAlign = 'left';
+
+            if (Math.abs(curV1) > 0.1) drawArrow(ctx, x1, groundY - 48, x1 + (curV1 > 0 ? 42 : -42), groundY - 48, '#D97706', 'υ₁');
+            if (Math.abs(curV2) > 0.1) drawArrow(ctx, x2, groundY - 62, x2 + (curV2 > 0 ? 42 : -42), groundY - 62, '#BE123C', 'υ₂');
+        }
+
+        function renderOpticsScene(w, h, ratio) {
+            const p = appState.params;
+            const F = safeNum(p.F_focus, 0.2);
+            const d = safeNum(p.d_obj, 0.3);
+            const f = safeNum(p.f_img, 0.6);
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>F = <strong>${(F * 100).toFixed(0)} см</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>d = <strong>${(d * 100).toFixed(0)} см</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>f = <strong>${(f * 100).toFixed(1)} см</strong></span>
+            `;
+
+            const axisY = h * 0.52;
+            const lensX = w * 0.5;
+            const span = Math.max(d, Math.abs(f), F * 2, 0.2) * 1.25;
+            const pxPerM = (w * 0.42) / span;
+
+            ctx.strokeStyle = '#6B7280';
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(20, axisY);
+            ctx.lineTo(w - 20, axisY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = '#1D4ED8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(lensX, axisY - 90);
+            ctx.lineTo(lensX, axisY + 90);
+            ctx.stroke();
+
+            const fPx = F * pxPerM;
+            ctx.fillStyle = '#1E2022';
+            ctx.font = '700 11px Inter, sans-serif';
+            [lensX - fPx, lensX + fPx].forEach(fx => {
+                ctx.beginPath();
+                ctx.arc(fx, axisY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillText('F', fx - 4, axisY + 16);
+            });
+
+            const objX = lensX - d * pxPerM;
+            const objH = 44;
+            drawArrow(ctx, objX, axisY, objX, axisY - objH, '#1E2022', 'Нәрсе');
+
+            if (ratio > 0.15) {
+                const p1 = Math.min(1, ratio / 0.5);
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(objX, axisY - objH);
+                ctx.lineTo(objX + (lensX - objX) * p1, axisY - objH);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#0F766E';
+                ctx.beginPath();
+                ctx.moveTo(objX, axisY - objH);
+                ctx.lineTo(objX + (lensX - objX) * p1, axisY - objH * (1 - p1));
+                ctx.stroke();
+            }
+
+            if (ratio > 0.5) {
+                const p2 = Math.min(1, (ratio - 0.5) / 0.5);
+                const imgX = lensX + f * pxPerM;
+                const imgH = objH * (f / Math.max(0.01, d));
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(lensX, axisY - objH);
+                ctx.lineTo(lensX + (imgX - lensX) * p2, (axisY - objH) + (imgH + objH) * p2);
+                ctx.stroke();
+
+                if (p2 > 0.85) {
+                    const clampedImgH = Math.max(-95, Math.min(95, imgH));
+                    drawArrow(ctx, imgX, axisY, imgX, axisY + clampedImgH, '#BE123C', 'Кескін');
+                }
+            }
+        }
+
+        function renderOscillationScene(w, h, ratio) {
+            const p = appState.params;
+            const m = safeNum(p.m, 0.4);
+            const T = Math.max(0.2, safeNum(p.T_period, 1.2));
+            const t = ratio * appState.totalDuration;
+            const disp = Math.cos((2 * Math.PI / T) * t);
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>t = <strong>${t.toFixed(2)} с</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>T = <strong>${T.toFixed(2)} с</strong></span>
+            `;
+
+            const wallX = 65;
+            const eqX = w * 0.5;
+            const massX = eqX + disp * Math.min(110, w * 0.24);
+            const centerY = h * 0.52;
+
+            ctx.fillStyle = '#1E2022';
+            ctx.fillRect(wallX - 12, centerY - 55, 12, 110);
+
+            ctx.strokeStyle = '#3A3E45';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(wallX, centerY);
+            const coils = 14;
+            const springLen = Math.max(20, massX - 22 - wallX);
+            for (let i = 1; i <= coils; i++) {
+                ctx.lineTo(wallX + (i / coils) * springLen, i === coils ? centerY : centerY + (i % 2 === 0 ? -12 : 12));
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = '#1E2022';
+            ctx.beginPath();
+            ctx.roundRect(massX - 22, centerY - 22, 44, 44, 8);
+            ctx.fill();
+            ctx.fillStyle = '#F7F5F0';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${m} кг`, massX, centerY + 4);
+            ctx.textAlign = 'left';
+        }
+
+        function renderThermoScene(w, h, ratio) {
+            const p = appState.params;
+            const T1 = safeNum(p.T1, 300);
+            const T2 = safeNum(p.T2, 600);
+            const V1 = safeNum(p.V1, 2);
+            const V2 = safeNum(p.V2, 4);
+            const curT = T1 + (T2 - T1) * ratio;
+            const curV = V1 + (V2 - V1) * ratio;
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>T = <strong>${Math.round(curT)} К</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>V = <strong>${curV.toFixed(2)} л</strong></span>
+            `;
+
+            const cylW = 150;
+            const cylBottomY = h - 42;
+            const cylLeftX = w * 0.5 - cylW / 2;
+            const vRatio = Math.min(1, Math.max(0.25, curV / Math.max(V1, V2, 1)));
+            const pistonY = cylBottomY - vRatio * (cylBottomY - 77);
+
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+            ctx.fillRect(cylLeftX, pistonY, cylW, cylBottomY - pistonY);
+
+            const speedMult = Math.sqrt(Math.max(0.2, curT / 300));
+            ctx.fillStyle = '#D97706';
+            for (let i = 0; i < 16; i++) {
+                const mx = cylLeftX + 14 + ((Math.sin(i * 19.3 + appState.simTime * 3.2 * speedMult) + 1) * 0.5) * (cylW - 28);
+                const my = pistonY + 12 + ((Math.cos(i * 13.7 + appState.simTime * 2.9 * speedMult) + 1) * 0.5) * Math.max(15, cylBottomY - pistonY - 24);
+                ctx.beginPath();
+                ctx.arc(mx, my, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cylLeftX, 52, cylW, cylBottomY - 52);
+
+            ctx.fillStyle = '#3A3E45';
+            ctx.fillRect(cylLeftX + 2, pistonY - 12, cylW - 4, 12);
+        }
+
+        function renderHydroScene(w, h, ratio) {
+            const p = appState.params;
+            const P = safeNum(p.P, 20000);
+            const curH = safeNum(p.h, 2) * ratio;
+
+            document.getElementById('liveTelemetry').innerHTML = `
+                <span>h = <strong>${curH.toFixed(2)} м</strong></span>
+                <span class="text-cream-400">|</span>
+                <span>P = <strong>${(P * ratio).toFixed(0)} Па</strong></span>
+            `;
+
+            const tankW = 160;
+            const tankH = h - 95;
+            const tankX = w * 0.5 - tankW / 2;
+            const tankY = 50;
+            const fillH = tankH * Math.max(0.05, ratio);
+
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.18)';
+            ctx.fillRect(tankX + 2, tankY + tankH - fillH, tankW - 4, fillH);
+
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(tankX, tankY, tankW, tankH);
+        }
+
+        // ==========================================
+        // 5. PLAYBACK, RESIZE & HELPERS
+        // ==========================================
+        function togglePlay() {
+            if (appState.simTime >= appState.totalDuration && !appState.isPlaying) appState.simTime = 0;
+            appState.isPlaying = !appState.isPlaying;
+            updatePlayPauseUI();
+        }
+
+        function restartSim() {
+            appState.simTime = 0;
+            appState.isPlaying = true;
+            updatePlayPauseUI();
+        }
+
+        function toggleSlowMo() {
+            appState.slowMo = !appState.slowMo;
+            const btn = document.getElementById('slowMoBtn');
+            btn.className = appState.slowMo
+                ? 'px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-400 text-xs font-semibold transition'
+                : 'px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-graphite-800 border border-cream-300 text-xs font-semibold transition';
+        }
+
+        function scrubSimulation(val) {
+            appState.isPlaying = false;
+            updatePlayPauseUI();
+            appState.simTime = (parseFloat(val) / 1000) * appState.totalDuration;
+            drawSimulation();
+        }
+
+        function updatePlayPauseUI() {
+            document.getElementById('playPauseText').textContent = appState.isPlaying ? 'Кідірту' : 'Ойнату';
+            document.getElementById('playPauseIcon').innerHTML = appState.isPlaying
+                ? '<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>'
+                : '<path d="M8 5v14l11-7z"/>';
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('canvasContainer');
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawSimulation();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawArrow(ctx, fromX, fromY, toX, toY, color, label = '') {
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            if (Math.hypot(dx, dy) < 4) return;
+            const angle = Math.atan2(dy, dx);
+            const headlen = 9;
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = '600 12px Inter, sans-serif';
+                ctx.fillText(label, toX + 6, toY + 4);
+            }
+            ctx.restore();
+        }
+
+        function drawGridBackground(w, h) {
+            ctx.fillStyle = '#FAF8F4';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#ECE7DD';
+            ctx.lineWidth = 1;
+            for (let x = 28; x < w; x += 28) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 28; y < h; y += 28) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+        }
+
+        function drawResistorBox(ctx, cx, cy, labelTop, labelBottom) {
+            const rw = 68;
+            const rh = 24;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#1E2022';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(cx - rw / 2, cy - rh / 2, rw, rh, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1E2022';
+            ctx.font = '700 11px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(labelTop, cx, cy - 16);
+            ctx.fillStyle = '#0F766E';
+            ctx.fillText(labelBottom, cx, cy + 25);
+            ctx.textAlign = 'left';
+        }
+
+        function getRectPoint(l, t, r, b, dist) {
+            const w = r - l;
+            const h = b - t;
+            if (dist < w) return { x: l + dist, y: t };
+            dist -= w;
+            if (dist < h) return { x: r, y: t + dist };
+            dist -= h;
+            if (dist < w) return { x: r - dist, y: b };
+            dist -= w;
+            return { x: l, y: b - dist };
+        }
+
+        function animateLoop(timestamp) {
+            if (!appState.lastFrameTime) appState.lastFrameTime = timestamp;
+            const dt = Math.min(0.1, (timestamp - appState.lastFrameTime) / 1000);
+            appState.lastFrameTime = timestamp;
+
+            if (appState.isPlaying) {
+                appState.simTime += dt * (appState.slowMo ? 0.45 : 1.0);
+                if (appState.modelType === 'circuit' || appState.modelType === 'oscillation') {
+                    if (appState.simTime > appState.totalDuration) appState.simTime %= appState.totalDuration;
+                } else if (appState.simTime >= appState.totalDuration) {
+                    appState.simTime = appState.totalDuration;
+                    appState.isPlaying = false;
+                    updatePlayPauseUI();
+                }
+            }
+
+            drawSimulation();
+            requestAnimationFrame(animateLoop);
+        }
+
+        window.onload = function () {
+            loadPreset('energy');
+            resizeCanvas();
+            requestAnimationFrame(animateLoop);
+        };
+    </script>
+</body>
+</html>
