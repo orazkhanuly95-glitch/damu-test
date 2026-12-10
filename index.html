@@ -568,6 +568,19 @@ body.testing #camdot{bottom:calc(98px + env(safe-area-inset-bottom));width:58px;
 .ah-s{text-align:right;font:650 1.1rem/1.2 var(--f-sans);font-variant-numeric:tabular-nums;color:var(--ink)} .ah-s.warn{color:var(--ink-3)}
 .ah-s small{display:block;font:500 .8rem/1.3 var(--f-sans);color:var(--ink-2)}
 .acc-hist .btn{grid-column:1 / -1}
+.acc-row{justify-content:space-between;align-items:center}
+.acc-row .linkbtn{font-size:.92rem;min-height:32px}
+.acc-back{align-self:flex-start;font-size:.92rem;color:var(--ink-2)}
+.acc-help{border-top:1px solid var(--line);padding-top:10px}
+.acc-help summary{cursor:pointer;font:550 .93rem/1.4 var(--f-sans);min-height:32px;display:flex;align-items:center}
+.acc-help p{margin-top:6px}
+.acc-rc.note{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.rc-in{font-family:var(--f-sans)!important;letter-spacing:.12em!important}
+.rc-box{display:flex;flex-direction:column;gap:10px;border:1.5px dashed var(--line-2);border-radius:var(--r-sm);padding:16px}
+.rc-code{white-space:nowrap;font:650 clamp(1.02rem,4.4vw,1.75rem)/1.2 var(--f-sans);font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--ink);overflow-wrap:anywhere;
+  -webkit-user-select:all;user-select:all}
+.rc-box .row>.btn{flex:1 1 150px}
+.rc-tips{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:.92rem;color:var(--ink-2)}
 .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;cursor:pointer}
 
 /* ҰБТ test screen */
@@ -2479,7 +2492,12 @@ function tshort(t){ return (TESTS[t] || UBT[t] || {}).short || t; }
    - a GitHub Action (.github/workflows/ubt-accounts.yml, every 5 minutes) copies them into the
      repo's `data` branch, one file per account: acc/<SHA-256 of the login>.json;
    - the site reads that file from raw.githubusercontent.com and opens it with the password.
-   Without the password the files cannot be read, and a forgotten password cannot be restored.
+   Without the password the files cannot be read.
+   A forgotten password is replaced with the RECOVERY CODE (16 characters, given once at registration
+   or later from «Менің нәтижелерім»): the data key is also kept wrapped with a key from that code
+   (field r of the account file), so the code opens the data, a new password is set and a new code is
+   issued; the old password and the old code stop working. The data key never changes: after a reset
+   it is kept wrapped with the new password's key (field kp). Without the code nobody can reset it.
    The device keeps its own copy, so the student sees the result here at once, even offline;
    whatever the sync job has not stored yet is sent again on a later visit.
    ===================================================================== */
@@ -2503,6 +2521,22 @@ async function accKeys(pass, salt){
   return { k: accB64(bits.slice(0, 32)), tok: tok, ver: await accSha(tok) };
 }
 function accAes(k){ return crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+/* recovery code: 16 characters of Crockford's base32 (no I, L, O, U), 80 random bits, shown as XXXX-XXXX-XXXX-XXXX */
+const REC_ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function accCodeNew(){ return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => REC_ABC[b & 31]).join(''); }
+function accCodeNorm(v){   // typed on a Kazakh keyboard, with spaces, dashes or look-alike letters: still the same code
+  return String(v || '').toUpperCase().split('').map(ch => LOOKALIKE[ch] || ch).join('')
+    .replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V').replace(/[^0-9A-Z]/g, '').split('').filter(ch => REC_ABC.includes(ch)).join('');
+}
+function accCodeShow(c){ return String(c).match(/.{1,4}/g).join('-'); }
+function accRecKeys(code, rs){ return accKeys('damu-rec|' + code, rs); }
+/* a new recovery block for the data key dk: { code (shown once), r: { rs, rv, w } (stored) } */
+async function accRecBlock(dk){
+  const code = accCodeNew(), rs = accB64(crypto.getRandomValues(new Uint8Array(16))), RK = await accRecKeys(code, rs);
+  return { code: code, r: { rs: rs, rv: RK.ver, w: await accSeal(RK.k, { dk: dk }) } };
+}
+/* the data key from a password: the password key itself, or unwrapped from kp after a reset */
+async function accDataKey(K, A){ if (!A.kp) return K.k; const o = await accOpen(K.k, A.kp); return o && o.dk ? o.dk : null; }
 async function accSeal(k, obj){
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, await accAes(k), accTE.encode(JSON.stringify(obj)));
@@ -2558,7 +2592,7 @@ async function accApply(){
   const appl = new Set(L.appl || []); let n = 0;
   for (const x of L.recs){
     if (appl.has(x.id)) continue;
-    const o = await accOpen(s.k, x.c); appl.add(x.id);
+    const o = await accOpen(s.k, x.c) || (s.kw ? await accOpen(s.kw, x.c) : null); appl.add(x.id);
     if (!o || !UBT[o.t] || !o.rec || o.rec.st !== 'done' || !Array.isArray(o.rec.ans)) continue;
     if (U.id === o.t && U.rec && U.rec.st === 'started'){ appl.delete(x.id); continue; }   // being taken here right now: later
     const cur = ubtRec(o.t);
@@ -2588,11 +2622,30 @@ function accSync(force){
     const R = await accFetch(s.h); if (R.net || ACC.ses !== s) return 0;
     const L = accLocal(s.h); if (!L) return 0;
     const D = R.data, now = Date.now();
-    if (D && D.ver !== L.ver){ ACC.conflict = true; return 0; }
-    if (!D){ if (!L.regSent || now - L.regSent > ACC.LATE){ if (await accPost({ op: 'reg', h: s.h, s: L.s, v: L.ver, p: L.p })) L.regSent = now; } }
-    else {
-      L.remote = true;
-      D.recs.forEach(y => { if (!L.recs.some(x => x.id === y.id)) L.recs.push({ id: y.id, c: y.c, at: y.at, sent: 1 }); });
+    const take = () => D.recs.forEach(y => { if (!L.recs.some(x => x.id === y.id)) L.recs.push({ id: y.id, c: y.c, at: y.at, sent: 1 }); });
+    if (D && D.ver !== L.ver){
+      if (L.rst && D.ver === L.rst.from){   // the reset made here is not stored yet: send it again later, keep the results
+        if (!L.rst.sent || now - L.rst.sent > ACC.LATE){ if (await accPost(L.rst.msg)) L.rst.sent = now; }
+        take(); accKeep(L, s.h); return accApply();
+      }
+      if (L.remote || D.p === L.p){   // same account (same profile), new password: changed on another device; this session ends here (not in the middle of a test)
+        if (U.id && U.rec && U.rec.st === 'started') return 0;
+        Object.assign(L, { s: D.s, ver: D.ver, p: D.p, r: D.r, kp: D.kp }); delete L.rst; delete L.rcv; accKeep(L, s.h);
+        ubtStop(); ACC.ses = null; store.set('damu_acc', null); ACC.tab = 'in'; ACC.note = 'pw';
+        route(); return 0;
+      }
+      ACC.conflict = true; return 0;
+    }
+    if (!D){
+      delete L.rst;   // the registration itself carries the new password
+      if (!L.regSent || now - L.regSent > ACC.LATE){ if (await accPost({ op: 'reg', h: s.h, s: L.s, v: L.ver, p: L.p, r: L.r })) L.regSent = now; }
+    } else {
+      L.remote = true; delete L.rst; take();
+      if (L.rcv){   // a new recovery code made here: sent until the server has it
+        if (D.r && L.r && D.r.rv === L.r.rv) delete L.rcv;
+        else if (!L.rcv.sent || now - L.rcv.sent > ACC.LATE){ if (await accPost({ op: 'rcv', h: s.h, k: s.tok, r: L.r })) L.rcv.sent = now; }
+      } else if (D.r) L.r = D.r;
+      if (D.kp) L.kp = D.kp;
     }
     for (const x of L.recs){
       if (D && D.recs.some(y => y.id === x.id)){ if (!x.sent) x.sent = 1; continue; }
@@ -2627,14 +2680,13 @@ async function accRegister(){
     const h = await accHash(login), R = await accFetch(h);
     if (R.net) return accErr('Интернетке қосылу мүмкін болмады. Байланысты тексеріп, қайталаңыз.');
     if (R.data || accLocal(h)) return accErr('Бұл логин бос емес. Басқа логин ойлап табыңыз.');
-    const s = accB64(crypto.getRandomValues(new Uint8Array(16))), K = await accKeys(pass, s);
-    const L = { s: s, ver: K.ver, p: await accSeal(K.k, { name: name, login: login, at: Date.now() }), recs: [], regSent: 0, remote: false, appl: [] };
+    const s = accB64(crypto.getRandomValues(new Uint8Array(16))), K = await accKeys(pass, s), RB = await accRecBlock(K.k);
+    const L = { s: s, ver: K.ver, p: await accSeal(K.k, { name: name, login: login, at: Date.now() }), r: RB.r, recs: [], regSent: 0, remote: false, appl: [] };
     accKeep(L, h);
     accSetSession({ h: h, login: login, name: name, k: K.k, tok: K.tok });
-    if (await accPost({ op: 'reg', h: h, s: L.s, v: L.ver, p: L.p })){ const L2 = accLocal(h); if (L2){ L2.regSent = Date.now(); accKeep(L2, h); } }
+    if (await accPost({ op: 'reg', h: h, s: L.s, v: L.ver, p: L.p, r: L.r })){ const L2 = accLocal(h); if (L2){ L2.regSent = Date.now(); accKeep(L2, h); } }
     await accClaimOld();
-    toast('Тіркелдіңіз! Енді тест тапсыра аласыз');
-    ACC.busy = false; route();
+    ACC.busy = false; accCodeView(RB.code, 'reg', login);
   } finally { accBusy(false); }
 }
 async function accLogin(){
@@ -2646,17 +2698,21 @@ async function accLogin(){
   try {
     const h = await accHash(login), L = accLocal(h), R = await accFetch(h);
     let A = R.data || L, K = A ? await accKeys(pass, A.s) : null, conflict = false;
-    if (A && K.ver !== A.ver && R.data && L && L.ver !== R.data.ver){
-      // someone else registered this login first; this device's own account still opens here
-      const K2 = await accKeys(pass, L.s); if (K2.ver === L.ver){ A = L; K = K2; conflict = true; }
+    if (A && K.ver !== A.ver && R.data && L && L.ver !== R.data.ver && (R.data.p !== L.p || (L.rst && L.rst.from === R.data.ver))){
+      // someone else registered this login first (this device's own account still opens here),
+      // or the password was just reset on this device and the server has not stored it yet
+      const K2 = await accKeys(pass, L.s); if (K2.ver === L.ver){ A = L; K = K2; conflict = !L.rst; }
     }
     if (!A) return accErr(R.net ? 'Интернетке қосылу мүмкін болмады. Байланысты тексеріп, қайталаңыз.'
       : 'Мұндай логин табылмады. Тіркелмеген болсаңыз, «Тіркелу» бөлімін ашыңыз. Басқа құрылғыда жаңа ғана тіркелсеңіз, 5–15 минуттан соң қайталаңыз.');
-    if (K.ver !== A.ver) return accErr('Құпиясөз қате. Қайта жазып көріңіз.');
-    const prof = await accOpen(K.k, A.p) || {};
-    const L2 = L && L.ver === A.ver ? L : { s: A.s, ver: A.ver, p: A.p, recs: [], regSent: Date.now(), remote: !!R.data, appl: [] };
+    if (K.ver !== A.ver) return accErr('Құпиясөз қате. Қайта жазып көріңіз. Ұмытсаңыз, «Құпиясөзді ұмыттыңыз ба?» сілтемесін басыңыз.');
+    const dk = await accDataKey(K, A); if (!dk) return accErr('Аккаунт ашылмады. Бетті жаңартып, қайталаңыз.');
+    const prof = await accOpen(dk, A.p) || {};
+    const L2 = L && L.ver === A.ver ? L : Object.assign(L ? { recs: L.recs, appl: L.appl } : { recs: [], appl: [] },
+      { s: A.s, ver: A.ver, p: A.p, r: A.r, kp: A.kp, regSent: Date.now(), remote: !!R.data });
     accKeep(L2, h);
-    accSetSession({ h: h, login: login, name: prof.name || login, k: K.k, tok: K.tok });
+    accSetSession({ h: h, login: login, name: prof.name || login, k: dk, tok: K.tok, kw: dk !== K.k ? K.k : '' });
+    ACC.note = '';
     ACC.conflict = conflict;
     if (!conflict) await accSync(true);
     await accClaimOld();
@@ -2664,27 +2720,129 @@ async function accLogin(){
     ACC.busy = false; route();
   } finally { accBusy(false); }
 }
+/* forgotten password: login + recovery code + new password. The code opens the data key; the new password
+   wraps it again (kp) and a new code is issued. The sync job checks the code's token before it changes the file. */
+async function accReset(){
+  if (ACC.busy) return;
+  const login = accNorm($('#a_login').value), code = accCodeNorm($('#a_code').value), pass = $('#a_pass').value, pass2 = $('#a_pass2').value;
+  if (!accLoginOk(login)) return accErr('Логиніңізді жазыңыз: тіркелгенде ойлап тапқан 3–24 таңба.');
+  if (code.length !== 16) return accErr('Қалпына келтіру коды 16 таңбадан тұрады: XXXX-XXXX-XXXX-XXXX. Тексеріп, толық жазыңыз.');
+  if (pass.length < 6) return accErr('Жаңа құпиясөз кемінде 6 таңба болсын.');
+  if (pass !== pass2) return accErr('Құпиясөздер сәйкес келмейді. Қайта жазыңыз.');
+  if (!window.crypto || !crypto.subtle) return accErr(ACC_NOCRYPTO);
+  accErr(''); accBusy(true, 'Тексеріліп жатыр…');
+  try {
+    const h = await accHash(login), L = accLocal(h), R = await accFetch(h);
+    const A = R.data || L;
+    if (!A) return accErr(R.net ? 'Интернетке қосылу мүмкін болмады. Байланысты тексеріп, қайталаңыз.' : 'Логин немесе қалпына келтіру коды қате.');
+    if (!A.r){
+      if (L && L.r && L.rcv) return accErr('Бұл код әлі сақталмаған: ол жаңа ғана жасалды. 5–15 минуттан соң қайталаңыз.');
+      return accErr('Бұл аккаунтқа қалпына келтіру коды жасалмаған, сондықтан құпиясөзді ауыстыру мүмкін емес. Төмендегі «Кодым жоқ» бөлімін оқыңыз.');
+    }
+    const RK = await accRecKeys(code, A.r.rs);
+    if (RK.ver !== A.r.rv) return accErr('Логин немесе қалпына келтіру коды қате.');
+    const o = await accOpen(RK.k, A.r.w); if (!o || !o.dk) return accErr('Аккаунт ашылмады. Бетті жаңартып, қайталаңыз.');
+    const dk = o.dk, s2 = accB64(crypto.getRandomValues(new Uint8Array(16))), K2 = await accKeys(pass, s2), RB = await accRecBlock(dk);
+    const kp = await accSeal(K2.k, { dk: dk });
+    const msg = { op: 'rst', h: h, rk: RK.tok, s: s2, v: K2.ver, kp: kp, r: RB.r };
+    const prof = await accOpen(dk, A.p) || {};
+    const keep = L && (L.ver === A.ver || (L.rst && L.rst.from === A.ver));
+    const L2 = { s: s2, ver: K2.ver, p: A.p, r: RB.r, kp: kp, recs: keep ? L.recs : [], appl: keep ? (L.appl || []) : [], regSent: L ? L.regSent : Date.now(), remote: !!R.data,
+      rst: { from: A.ver, msg: msg, sent: 0 } };
+    if (R.data) R.data.recs.forEach(y => { if (!L2.recs.some(x => x.id === y.id)) L2.recs.push({ id: y.id, c: y.c, at: y.at, sent: 1 }); });
+    accKeep(L2, h);
+    accSetSession({ h: h, login: login, name: prof.name || login, k: dk, tok: K2.tok, kw: K2.k });
+    ACC.note = ''; ACC.tab = 'in';
+    if (await accPost(msg)){ const L3 = accLocal(h); if (L3 && L3.rst){ L3.rst.sent = Date.now(); accKeep(L3, h); } }
+    await accApply();
+    ACC.busy = false; accCodeView(RB.code, 'rst', login);
+  } finally { accBusy(false); }
+}
+/* a new code while signed in (the account had none, or the old one was lost) */
+async function accNewCode(){
+  const s = ACC.ses, L = accLocal(); if (!s || !L || ACC.busy) return;
+  const m = $('.modal'); if (m) m.remove();
+  ACC.busy = true;
+  try {
+    const RB = await accRecBlock(s.k);
+    L.r = RB.r; L.rcv = { sent: 0 }; accKeep(L, s.h);
+    if (await accPost({ op: 'rcv', h: s.h, k: s.tok, r: RB.r })){ const L2 = accLocal(s.h); if (L2 && L2.rcv){ L2.rcv.sent = Date.now(); accKeep(L2, s.h); } }
+    ACC.busy = false; accCodeView(RB.code, 'new', s.login);
+  } finally { ACC.busy = false; }
+}
+/* the code is shown once: copy it, save it as a file, tick «I saved it» */
+function accCodeView(code, why, login){
+  const nice = accCodeShow(code);
+  const file = 'DAMU ҰБТ — қалпына келтіру коды\nЛогин: ' + login + '\nКод: ' + nice + '\n\nҚұпиясөзді ұмытсаңыз, кіру бетіндегі «Құпиясөзді ұмыттыңыз ба?» сілтемесін басып, осы кодты жазыңыз.\nКодты ешкімге көрсетпеңіз.';
+  const head = { reg: ['Тіркелдіңіз!', 'Енді қалпына келтіру кодыңызды сақтап қойыңыз. Құпиясөзді ұмытсаңыз, аккаунтты тек осы кодпен ашуға болады.'],
+    rst: ['Құпиясөз өзгертілді', 'Ескі құпиясөз бен ескі код енді жарамсыз. Міне, жаңа қалпына келтіру кодыңыз. Басқа құрылғыларда жаңа құпиясөз 5–15 минуттан соң жұмыс істейді.'],
+    new: ['Жаңа қалпына келтіру коды', 'Бұрынғы код (болса) енді жарамсыз. Құпиясөзді ұмытсаңыз, аккаунтты осы кодпен ашасыз.'] }[why];
+  document.title = 'Қалпына келтіру коды · DAMU';
+  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet rcv"><div class="rhead"><p class="eyebrow">ҰБТ аккаунты: ' + esc(login) + '</p><h1 class="title">' + head[0] + '</h1></div>' +
+    '<p class="hint">' + head[1] + '</p>' +
+    '<div class="rc-box"><span class="lbl">Қалпына келтіру коды</span><output class="rc-code" id="rc_code" aria-label="Қалпына келтіру коды: ' + nice.split('').join(' ') + '">' + nice + '</output>' +
+    '<div class="row"><button type="button" class="btn" id="rc_cp">Көшіру</button><a class="btn" id="rc_dl" download="damu-ubt-kod-' + esc(login) + '.txt" href="data:text/plain;charset=utf-8,' + encodeURIComponent(file) + '">Файл ретінде сақтау</a></div></div>' +
+    '<ul class="rc-tips"><li>Дәптерге жазып алыңыз немесе экранды суретке түсіріңіз.</li><li>Кодты ешкімге көрсетпеңіз: ол құпиясөз сияқты.</li><li>Бұл код тек бір рет көрсетіледі. Жоғалтсаңыз, аккаунтқа кіріп, жаңасын ала аласыз.</li></ul>' +
+    '<label class="agree" for="rc_ok"><input type="checkbox" id="rc_ok"><span>Кодты сақтап қойдым</span></label>' +
+    '<button type="button" class="btn primary big" id="rc_go" disabled>Жалғастыру</button></section></main>';
+  $('#rc_ok').onchange = e => { $('#rc_go').disabled = !e.target.checked; };
+  $('#rc_cp').onclick = () => copyText(nice, 'Код көшірілді');
+  $('#rc_go').onclick = () => { toast(why === 'reg' ? 'Тіркелдіңіз! Енді тест тапсыра аласыз' : why === 'rst' ? 'Жаңа құпиясөзбен кірдіңіз' : 'Код сақталды'); route(); };
+  window.scrollTo(0, 0); const t = $('h1.title'); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true });
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-acc]'); if (!b) return;
   const a = b.dataset.acc;
-  if (a === 'in' || a === 'up'){ if (ACC.busy) return; ACC.tab = a; const p = $('#accp'); if (p){ p.outerHTML = accPanel(); const f = $('#accp input'); if (f) f.focus(); } return; }
+  if (a === 'in' || a === 'up' || a === 'fg'){
+    if (ACC.busy) return; const lg = $('#a_login'), keep = lg ? lg.value : ''; ACC.tab = a; const p = $('#accp');
+    if (p){ p.outerHTML = accPanel(); const l2 = $('#a_login'); if (l2 && keep) l2.value = keep; const f = a === 'fg' && keep ? $('#a_code') : $('#accp input'); if (f) f.focus(); } return;
+  }
   if (a === 'login') return accLogin();
   if (a === 'reg') return accRegister();
+  if (a === 'rst') return accReset();
   if (a === 'out') return accLogout();
+  if (a === 'rcode'){
+    const L = accLocal(); if (!L || !L.r) return accNewCode();
+    showDlg('', '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rq_t"><h3 id="rq_t">Жаңа код жасайсыз ба?</h3><p class="hint">Жаңа код жасалса, бұрынғы қалпына келтіру коды жарамсыз болады.</p>' +
+      '<div class="row fd-act"><button type="button" class="btn" id="m_no">Бас тарту</button><button type="button" class="btn primary" data-acc="rcode-yes">Жаңа код жасау</button></div></div>', 'm_no');
+    return;
+  }
+  if (a === 'rcode-yes') return accNewCode();
+});
+document.addEventListener('click', e => { if (!S && e.target.closest('.modal #m_no')){ const m = $('.modal'); if (m) m.remove(); } });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'a_code') return;
+  const t = e.target, c = accCodeNorm(t.value).slice(0, 16), v = c ? accCodeShow(c) : '';
+  if (t.value !== v){ t.value = v; t.setSelectionRange(v.length, v.length); }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#accp input')) return;
-  e.preventDefault(); ACC.tab === 'up' ? accRegister() : accLogin();
+  e.preventDefault(); ACC.tab === 'up' ? accRegister() : ACC.tab === 'fg' ? accReset() : accLogin();
 });
 document.addEventListener('change', e => {
   if (e.target.id !== 'a_show') return;
   $$('#accp input.pw').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });
 });
 function accPanel(){
-  const up = ACC.tab === 'up';
+  const up = ACC.tab === 'up', fg = ACC.tab === 'fg';
   const f = (id, lbl, attrs, help) => '<div class="field"><label class="lbl" for="' + id + '">' + lbl + '</label><input id="' + id + '" ' + attrs + '>' + (help ? '<span class="hint">' + help + '</span>' : '') + '</div>';
   const pw = (id, lbl, ac, help) => f(id, lbl, 'type="password" class="pw" autocomplete="' + ac + '" maxlength="64"', help);
-  return '<section class="sheet accp" id="accp"><div><p class="eyebrow">ҰБТ аккаунты</p><h2 class="h2">' + (up ? 'Тіркелу' : 'Аккаунтқа кіру') + '</h2></div>' +
+  const note = ACC.note === 'pw' ? '<div class="note warn">Құпиясөз басқа құрылғыда өзгертілді, сондықтан осы құрылғыдан шықтыңыз. Жаңа құпиясөзбен кіріңіз.</div>' : '';
+  if (fg) return '<section class="sheet accp" id="accp"><button type="button" class="linkbtn acc-back" data-acc="in">Кіру бетіне оралу</button>' +
+    '<div><p class="eyebrow">ҰБТ аккаунты</p><h2 class="h2">Құпиясөзді ұмыттым</h2></div>' +
+    '<p class="hint">Логиніңізді және тіркелгенде берілген қалпына келтіру кодын жазыңыз, сосын жаңа құпиясөз ойлап табыңыз. Нәтижелеріңіз сақталады.</p>' +
+    '<div class="acc-f">' +
+    f('a_login', 'Логин', 'type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24"') +
+    f('a_code', 'Қалпына келтіру коды', 'type="text" class="codein rc-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX"', '16 таңба. Кіші әріппен не орыс әріптерімен жазсаңыз да болады.') +
+    pw('a_pass', 'Жаңа құпиясөз', 'new-password', 'Кемінде 6 таңба.') +
+    pw('a_pass2', 'Жаңа құпиясөзді қайталаңыз', 'new-password') +
+    '<label class="acc-show"><input type="checkbox" id="a_show"> Құпиясөзді көрсету</label>' +
+    '<div id="a_err"></div>' +
+    '<button type="button" class="btn primary big" id="a_go" data-acc="rst">Құпиясөзді ауыстыру</button>' +
+    '<details class="acc-help"><summary>Кодым жоқ</summary><p class="hint">Кодсыз құпиясөзді ешкім, мұғалім де өзгерте алмайды: нәтижелеріңіз құпиясөзбен шифрланған, оларды тек сіз ашасыз. ' +
+    'Аккаунтқа кіре алсаңыз, «Менің нәтижелерім» ішінен код алып қойыңыз. Кіре алмасаңыз, жаңа логинмен тіркеліңіз: бұрын тапсырған тесттеріңіздің нәтижесі мұғалім бетінде сақтаулы.</p></details>' +
+    '</div></section>';
+  return '<section class="sheet accp" id="accp"><div><p class="eyebrow">ҰБТ аккаунты</p><h2 class="h2">' + (up ? 'Тіркелу' : 'Аккаунтқа кіру') + '</h2></div>' + note +
     '<p class="hint">Тест тапсыру үшін тіркеліп, логин мен құпиясөзбен кіресіз. Тапсырған тесттеріңіздің нәтижесі мен қатемен жұмысы аккаунтыңызда сақталады: қайта кіргенде, басқа телефоннан кірсеңіз де көресіз.</p>' +
     '<div class="acc-tabs" role="tablist"><button type="button" role="tab" data-acc="in" aria-selected="' + !up + '">Кіру</button><button type="button" role="tab" data-acc="up" aria-selected="' + up + '">Тіркелу</button></div>' +
     '<div class="acc-f">' +
@@ -2692,8 +2850,8 @@ function accPanel(){
     f('a_login', 'Логин', 'type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24"' + (up ? ' placeholder="мысалы: aruzhan_10v"' : ''), up ? '3–24 таңба: әріп, сан, «_», «.» немесе «-», бос орынсыз.' : '') +
     pw('a_pass', 'Құпиясөз', up ? 'new-password' : 'current-password', up ? 'Кемінде 6 таңба.' : '') +
     (up ? pw('a_pass2', 'Құпиясөзді қайталаңыз', 'new-password') : '') +
-    '<label class="acc-show"><input type="checkbox" id="a_show"> Құпиясөзді көрсету</label>' +
-    (up ? '<div class="note warn">Логин мен құпиясөзді жазып алыңыз. Құпиясөзді ұмытсаңыз, оны қалпына келтіру мүмкін емес.</div>' : '') +
+    '<div class="row acc-row"><label class="acc-show"><input type="checkbox" id="a_show"> Құпиясөзді көрсету</label>' + (up ? '' : '<button type="button" class="linkbtn" data-acc="fg">Құпиясөзді ұмыттыңыз ба?</button>') + '</div>' +
+    (up ? '<div class="note warn">Логин мен құпиясөзді жазып алыңыз. Тіркелген соң қалпына келтіру коды беріледі: құпиясөзді ұмытсаңыз, тек сол кодпен ауыстыра аласыз.</div>' : '') +
     '<div id="a_err"></div>' +
     '<button type="button" class="btn primary big" id="a_go" data-acc="' + (up ? 'reg' : 'login') + '">' + (up ? 'Тіркелу' : 'Кіру') + '</button>' +
     '</div></section>';
@@ -2719,9 +2877,12 @@ function accMe(){
   const note = ACC.conflict ? '<div class="note warn">Бұл логинді басқа біреу сізден бұрын тіркеп қойған, сондықтан нәтижелеріңіз тек осы құрылғыда сақталады. Шығып, басқа логинмен тіркеліңіз.</div>'
     : !L.remote ? '<p class="hint">Аккаунтыңыз осы құрылғыда ашық. Басқа құрылғыдан 5–15 минуттан соң кіре аласыз.</p>'
     : unsent ? '<p class="hint">' + unsent + ' нәтиже аккаунтқа әлі жіберілмеді: интернет қосылғанда өзі жіберіледі.</p>' : '';
+  const rc = L.r ? '<p class="hint acc-rc">Қалпына келтіру коды жасалған. Жоғалтсаңыз, <button type="button" class="linkbtn" data-acc="rcode">жаңа код алыңыз</button>.</p>'
+    : '<div class="note warn acc-rc"><span><b>Қалпына келтіру коды жоқ.</b> Құпиясөзді ұмытсаңыз, аккаунтты тек осы кодпен ашуға болады. Кодты қазір алып, сақтап қойыңыз.</span>' +
+      '<button type="button" class="btn sm" data-acc="rcode">Қалпына келтіру кодын алу</button></div>';
   return '<section class="sheet accme" id="accp"><div class="acc-top"><span class="acc-ava" aria-hidden="true">' + esc(ini || '?') + '</span>' +
     '<div class="acc-who"><b>' + esc(s.name) + '</b><span class="hint">Логин: ' + esc(s.login) + '</span></div>' +
-    '<button type="button" class="btn sm" data-acc="out">Шығу</button></div>' + note +
+    '<button type="button" class="btn sm" data-acc="out">Шығу</button></div>' + note + rc +
     '<h2 class="h2">Менің нәтижелерім</h2>' +
     (rows.length ? '<ol class="acc-hist">' + rows.join('') + '</ol>' : '<p class="hint">Әзірге тапсырылған тест жоқ. Төмендегі тесттердің бірін бастаңыз.</p>') + '</section>';
 }
