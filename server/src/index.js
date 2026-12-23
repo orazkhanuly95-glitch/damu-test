@@ -314,7 +314,7 @@ export class School extends DurableObject {
   async teacher(p, b, ip) {
     if (p === 'setup') {   // бір реттік орнату коды: пайдаланылған код екінші рет өтпейді
       this.limit(ip, 'pw', 30, 600000);
-      const code = String(this.env.SETUP_CODE || ''), h = code ? await sha('setup|' + code) : '';
+      const code = String(this.env.SETUP_CODE || '').trim().toUpperCase(), h = code ? await sha('setup|' + code) : '';
       if (code.length < 12 || this.kvGet('setup_used') === h) throw new Fail('setup_closed', 403);
       if (!same(await sha('setup|' + String(b.code || '').trim().toUpperCase()), h)) throw new Fail('setup_code', 403);
       const pw = String(b.pw || ''); if (pw.length < 8) throw new Fail('pw_short');
