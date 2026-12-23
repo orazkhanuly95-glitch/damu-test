@@ -1697,7 +1697,11 @@ let S = JSON.parse(JSON.stringify(DEF));
 
 /* ---------- renderer / scene ---------- */
 const wrap = $('#scene');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) {
+  $('#load').innerHTML = '<div style="max-width:420px;padding:24px;text-align:center;line-height:1.5"><p>Бұл браузерде 3D графика (WebGL) өшірулі, сондықтан ауыл ашылмады.</p><p style="font-weight:500;color:#d8c9ea">Бетті Chrome, Edge немесе Safari браузерінде ашып көріңіз. Браузердің баптауында «аппараттық жеделдету» қосулы болуы керек.</p>' + (document.getElementById('dalaSite') ? '' : '<p><a href="ertegi/index.html" style="color:#ffe39a">Ертегі, ойын, тұрмыс бөлімін ашу</a></p>') + '</div>';
+  throw e;
+}
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
