@@ -748,6 +748,101 @@ body.testing #camdot{bottom:calc(98px + env(safe-area-inset-bottom));width:58px;
   .umt.long .umt-l{border-right:0;padding-bottom:4px}
   .umt.long .umt-c{padding:4px 12px 12px}
 }
+/* ---------- Δ: the change is the result ----------
+   One mark carries the identity: the Greek delta, set as in a physics textbook (final minus initial).
+   The perimeter of the triangle is the scale of the test: graphite = the score before, green = what was
+   gained since, red = what was lost. Everything around it stays quiet: rows and hairlines, one graphite
+   panel per page for the one thing to do next. */
+.dmark{flex:none;width:19px;height:17px;margin-right:1px}
+.eq{font:400 1.7rem/1.25 var(--f-math);letter-spacing:0;color:var(--ink);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.eq i{font-style:italic} .eq sub{font-size:.62em;line-height:0} .eq b{font-weight:500} .eq .q{color:var(--ink-3)}
+.up{color:var(--ok)} .down{color:var(--bad)}
+
+.home{max-width:1040px;gap:36px}
+.hh{display:grid;gap:18px;padding:26px 2px 0}
+.hh h1{font:500 1.02rem/1.4 var(--f-sans);color:var(--ink-2)}
+.hh .eq{font-size:clamp(2.35rem,10.4vw,4.9rem);line-height:1.08}
+.hh p.say{font-size:1.06rem;line-height:1.55;max-width:46ch;color:var(--ink)}
+.cols{display:grid;gap:44px}
+.hx{display:grid;gap:22px}
+@media (min-width:900px){ .hx.two{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:56px;align-items:end} .hx.two .hh .eq{font-size:clamp(2.9rem,4.9vw,4rem)} }
+@media (min-width:900px){ .cols{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:56px;align-items:start} .home .hh{padding-top:44px} }
+.sec{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sec>.h2{font-size:1.32rem;letter-spacing:-.01em}
+
+.kls{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;min-width:0}
+.kls legend{font:500 .95rem/1.4 var(--f-sans);color:var(--ink-2);padding:0 0 10px}
+.kls label{position:relative;display:grid;place-items:center;min-width:58px;min-height:46px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--card);font:550 1rem/1 var(--f-sans);cursor:pointer}
+.kls input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.kls label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--card)}
+.kls label:has(:focus-visible){outline:2px solid var(--cur);outline-offset:2px}
+
+.go{background:var(--ink);color:var(--card);border-radius:var(--r);padding:24px 24px 22px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.go .g-k{font:500 .95rem/1.4 var(--f-sans);color:color-mix(in srgb,var(--card) 74%,var(--ink))}
+.go .g-t{font:600 1.5rem/1.24 var(--f-sans);letter-spacing:-.01em;text-wrap:balance}
+.go .g-d{font-size:.98rem;line-height:1.5;color:color-mix(in srgb,var(--card) 80%,var(--ink))}
+.go .btn{margin-top:14px;background:var(--card);border-color:var(--card);color:var(--ink)}
+.go .alt{margin-top:6px;align-self:center;color:var(--card);font-size:.95rem;min-height:36px;display:inline-flex;align-items:center;text-underline-offset:3px}
+.go :focus-visible{outline-color:var(--card)}
+@media (hover:hover){ .go .btn.primary:not([disabled]):hover{background:color-mix(in srgb,var(--card) 88%,var(--ink));border-color:transparent} }
+.go .live2{display:inline-flex;align-items:center;gap:9px;color:var(--card);font-weight:600}
+.go .live2::before{content:"";width:9px;height:9px;border-radius:50%;background:#5fc58a}
+
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rows>li{border-bottom:1px solid var(--line)}
+.rows a.rw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:15px 2px;min-height:60px;color:var(--ink);text-decoration:none}
+.rows a.rw.two{grid-template-columns:minmax(0,1fr) auto}
+.rw .par{font:400 1.12rem/1.3 var(--f-math);color:var(--ink-2);min-width:2.9em}
+.rw .rwt{font:550 1.02rem/1.35 var(--f-sans);min-width:0;text-wrap:pretty}
+.rw .rwt small{display:block;font:400 .88rem/1.4 var(--f-sans);color:var(--ink-2);margin-top:2px}
+.rw .rs{font:600 1.02rem/1.2 var(--f-sans);text-align:right;white-space:nowrap}
+.rw .rs small{font:500 .84rem/1 var(--f-sans);color:var(--ink-2)} .rw .rs small.up{color:var(--ok);font-weight:600} .rw .rs small.down{color:var(--bad);font-weight:600}
+@media (hover:hover){ .rows a.rw:hover .rwt{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px} }
+.who-t{display:flex;align-items:center;gap:12px;padding-top:4px}
+.fold{border-block:1px solid var(--line)}
+.fold+.fold{border-top:0}
+.fold>summary{cursor:pointer;padding:16px 2px;font:550 1.02rem/1.3 var(--f-sans);list-style:none;display:flex;justify-content:space-between;gap:12px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";width:9px;height:9px;border:solid var(--ink-2);border-width:0 2px 2px 0;rotate:45deg;translate:-4px 2px;flex:none}
+.fold[open]>summary::after{rotate:225deg;translate:-4px 7px}
+.fold>div{padding:0 2px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* the way of the scores */
+.way{margin:0}
+.way svg{display:block;width:100%;height:auto;overflow:visible}
+.way .ax{stroke:var(--line);stroke-width:1} .way .ln{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round} .way .ln.up{stroke:var(--ok)} .way .ln.down{stroke:var(--bad)}
+.way .ln.nx{stroke:var(--line-2);stroke-dasharray:3 6}
+.way circle{fill:var(--ink)} .way circle.up{fill:var(--ok)} .way circle.down{fill:var(--bad)} .way circle.nx{fill:var(--bg);stroke:var(--line-2);stroke-width:2}
+.way text{font:500 13px var(--f-sans);fill:var(--ink-2);text-anchor:middle} .way text.v{font:650 17px var(--f-sans);fill:var(--ink)} .way text.v.up{fill:var(--ok)} .way text.v.down{fill:var(--bad)} .way text.v.nx{font:italic 500 19px var(--f-math);fill:var(--ink-3)}
+
+/* the result */
+.dres{display:grid;gap:18px 34px;justify-items:center;align-items:center}
+.dtri{width:min(258px,74vw);display:block}
+.dtri path{fill:none;stroke-width:13;stroke-linejoin:miter} .dtri .tk{stroke:var(--sunk)} .dtri .bs{stroke:var(--ink)} .dtri .up{stroke:var(--ok)} .dtri .down{stroke:var(--bad)}
+.dtri .n{font:650 50px/1 var(--f-sans);letter-spacing:-.03em;fill:var(--ink);text-anchor:middle} .dtri .o{font:500 14px var(--f-sans);fill:var(--ink-2);text-anchor:middle}
+.dres .dt{display:flex;flex-direction:column;gap:10px;justify-self:stretch;min-width:0;text-align:center}
+.dres .eq{font-size:clamp(1.75rem,7.6vw,2.5rem)}
+.dres .cheer{font-weight:400;font-size:1.04rem;line-height:1.5}
+.dres .pl{font-size:.94rem;color:var(--ink-2)}
+@media (min-width:640px){ .dres{grid-template-columns:auto minmax(0,1fr);justify-items:start;padding:8px 4px} .dres .dt{text-align:left} }
+.dres.fresh .mv{animation:ddraw 1s cubic-bezier(.3,.7,.2,1) .25s backwards}
+@keyframes ddraw{from{stroke-dasharray:0 100}}
+@media (prefers-reduced-motion:reduce){ .dres.fresh .mv{animation:none} }
+
+.grow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.grow li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 14px;padding:13px 0;border-top:1px solid var(--line)}
+.grow .gn{font:550 .99rem/1.35 var(--f-sans)} .grow .gv{font:500 .95rem/1.35 var(--f-sans);color:var(--ink-2);white-space:nowrap} .grow .gv b{margin-left:9px;font-weight:650}
+.grow .gb{grid-column:1/-1;position:relative;height:12px}
+.grow .gb::before{content:"";position:absolute;inset:5px 0;background:var(--sunk);border-radius:2px}
+.grow .gb i{position:absolute;top:4px;height:4px;background:var(--ink-3)} .grow .gb i.up{background:var(--ok)} .grow .gb i.down{background:var(--bad)}
+.grow .gb u{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--card);border:2.5px solid var(--ink-3)} .grow .gb u.now{background:var(--ink);border-color:var(--ink)} .grow .gb u.now.up{background:var(--ok);border-color:var(--ok)} .grow .gb u.now.down{background:var(--bad);border-color:var(--bad)}
+
+/* solving one's own mistakes again */
+.fx-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fx-bar{display:flex;gap:5px} .fx-bar i{flex:1;height:5px;border-radius:2px;background:var(--line)} .fx-bar i.ok{background:var(--ok)} .fx-bar i.bad{background:var(--bad)} .fx-bar i.cur{background:var(--ink)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)} .opt.right .bub{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)} .opt.wrong .bub{background:var(--bad);border-color:var(--bad);color:var(--card)}
+.fx-row{display:flex;flex-direction:column;gap:10px} .fx-row+.fx-row{border-top:1px solid var(--line);padding-top:16px} .fx-row>p{font-weight:550}
 </style>
 </head>
 <body>
@@ -843,9 +938,10 @@ const WHY = {
   screens: 'екінші экран анықталды',
   cam: 'камера 3 рет ескерту берді (жан-жағына қарау, сөйлесу, бет көрінбеуі немесе қасындағы басқа адам)'
 };
+const DMARK = '<svg class="dmark" viewBox="0 0 19 17" aria-hidden="true"><path d="M9.5 2.6 16.9 15.4H2.1Z" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 function mast(){
   const u = /^#ubt/.test(location.hash || '');
-  return '<header class="mast"><a class="brand" href="' + (u ? '#ubt' : '#') + '">DAMU' + (u ? '<span class="wm-ubt">ҰБТ</span>' : '') + '</a><span class="mast-r">' + (u ? 'ҰБТ-ға дайындық, физика' : 'Физикадан онлайн тест') + '</span></header>';
+  return '<header class="mast"><a class="brand" href="' + (u ? '#ubt' : '#') + '">' + DMARK + 'DAMU' + (u ? '<span class="wm-ubt">ҰБТ</span>' : '') + '</a><span class="mast-r">' + (/^#?(ubt)?$/.test(location.hash || '') ? '' : u ? 'ҰБТ-ға дайындық, физика' : 'Физикадан онлайн тест') + '</span></header>';
 }
 /* small line icons, drawn for this site */
 const ICO = (d, s) => '<svg viewBox="0 0 24 24" width="' + (s || 18) + '" height="' + (s || 18) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -965,14 +1061,24 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => { if (ZB.el) zSet(ZB.z); });
 /* result: the score on a 0…max scale; for ҰБТ the pass mark of a profile subject is marked on it */
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const dcls = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+/* Δ = now − before, as in a physics textbook */
+function deltaEq(now, was){
+  const d = was == null ? null : now - was;
+  return d == null ? '<p class="eq" aria-label="Өзгеріс келесі тесттен кейін шығады"><i>Δ</i> = <span class="q">?</span> − ' + now + '</p>'
+    : '<p class="eq" aria-label="Өзгеріс: ' + now + ' минус ' + was + ', ' + (d > 0 ? 'плюс ' : d < 0 ? 'минус ' : '') + Math.abs(d) + ' балл"><i>Δ</i> = ' + now + ' − ' + was + ' = <b class="' + dcls(d) + '">' + signed(d) + '</b></p>';
+}
 function scoreHero(o){
-  const pct = o.total ? Math.round(o.score / o.total * 100) : 0;
-  const th = o.min ? '<span class="rs-th" style="left:' + (o.min / o.total * 100) + '%"><span>Шекті балл: ' + o.min + '</span></span>' : '';
-  const pass = !o.min ? '' : o.score >= o.min ? '<p class="rpass ok">' + ICON.ok + 'Шекті баллдан өттіңіз: ' + o.score + ' балл, шегі ' + o.min + '.</p>'
-    : '<p class="rpass bad">' + ICON.no + 'Шекті балл жиналмады: тағы ' + (o.min - o.score) + ' балл керек (шегі ' + o.min + ').</p>';
-  return '<div class="rscore">' + (o.sticker || '') + '<div class="rs-num"><b>' + o.score + '</b><span>/ ' + o.total + ' балл</span></div><span class="rs-pct">' + pct + '%</span></div>' +
-    '<div class="rscale' + (o.min ? '' : ' nth') + '" role="img" aria-label="' + o.score + ' балл, ең жоғары ' + o.total + (o.min ? ', шекті балл ' + o.min : '') + '"><i style="width:' + Math.max(pct, 1) + '%"></i>' + th + '</div>' +
-    pass + (o.cheer ? '<p class="cheer">' + esc(o.cheer) + '</p>' : '');
+  const pct = o.total ? Math.round(o.score / o.total * 100) : 0, P = 'M20 176 L110 18 L200 176 L47 176', f = v => (o.total ? v / o.total * 100 : 0).toFixed(2);
+  const seg = (c, a, b) => b > a ? '<path class="' + c + '" d="' + P + '" pathLength="100" stroke-dasharray="' + (f(b) - f(a)).toFixed(2) + ' 100" stroke-dashoffset="' + (-f(a)) + '"/>' : '';
+  const was = o.prev, lo = was == null ? o.score : Math.min(was, o.score);
+  const tri = '<svg class="dtri" viewBox="0 0 220 190" role="img" aria-label="' + o.total + ' балдан ' + o.score + '"><path class="tk" d="' + P + '"/>' + seg('bs' + (was == null ? ' mv' : ''), 0, lo) +
+    (was == null ? '' : o.score > was ? seg('up mv', was, o.score) : seg('down mv', o.score, was)) +
+    '<text class="n" x="110" y="138">' + o.score + '</text><text class="o" x="110" y="159">' + o.total + ' балдан</text></svg>';
+  const pass = !o.min ? '' : o.score >= o.min ? '' : '<p class="rpass bad">' + ICON.no + 'Шекті балл жиналмады: тағы ' + (o.min - o.score) + ' балл керек (шегі ' + o.min + ').</p>';
+  return '<div class="dres' + (o.fresh ? ' fresh' : '') + '">' + tri + '<div class="dt">' + (o.delta ? deltaEq(o.score, was) : '<p class="eq">' + pct + '%</p>') +
+    (o.say ? '<p class="cheer">' + o.say + '</p>' : o.cheer ? '<p class="cheer">' + esc(o.cheer) + '</p>' : '') + pass + '</div></div>';
 }
 function fatal(msg){ $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><h1 class="title">Тест ашылмады</h1><div class="note bad">' + esc(msg) + '</div></section></main>'; }
 function recKey(){ return 'damu_r_' + S.cfg.id + '_' + S.slug; }
@@ -1280,7 +1386,7 @@ function resultView(r){
   const rows = candidateRows(r);
   rows.push(['Күйі', st === 'TIME' ? '<span class="state warn">Уақыт бітті</span>' : '<span class="state ok">Аяқталды</span>']);
   $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><div class="rhead"><p class="eyebrow">Сіздің нәтижеңіз' + (tp[1] ? ', ' + esc(tp[1]) : '') + '</p><h1 class="title">' + esc(tp[0]) + '</h1></div>' + againNote() +
-    (r.score == null ? '<div id="r_check" aria-live="polite">' + checkingHtml() + '</div>' : c.show ? scoreHero({ score: r.score, total: total, cheer: cheer(pct), sticker: stkInline(pct) })
+    (r.score == null ? '<div id="r_check" aria-live="polite">' + checkingHtml() + '</div>' : c.show ? scoreHero({ score: r.score, total: total, cheer: cheer(pct), fresh: S.fresh })
             : '<div class="note">Жауаптарыңыз қабылданды. Нәтижені мұғалім хабарлайды.</div>') +
     protocol(rows) + '</section>' + sendBlock(st, r) + rvBlock(r) + '<p class="foot"><a href="#">← Басты бет</a></p></main>';
   bindShare(st, r);
@@ -1972,36 +2078,55 @@ function loadTests(){
   }));
 }
 function lockFor(id){ const k = 'damu_lock_' + TESTS[id].uid; const r = store.get(k, null); return r && typeof r === 'object' && r.st ? r : null; }
+/* running tests right now, asked once when the page opens */
+const NOW = { at: 0, run: {} };
+function nowRunning(){
+  if (Date.now() - NOW.at < 15000) return; NOW.at = Date.now();
+  api('/ctl', {}).then(j => {
+    if (!j.ok) return; NOW.run = {};
+    j.ctl.forEach(m => { if (m.cmd === 'start' && TESTS[m.t]) NOW.run[m.t] = m.time + TESTS[m.t].min * 60000; else delete NOW.run[m.t]; });
+    if (Object.keys(NOW.run).length && $('#h_less')) $('#h_less').innerHTML = lessonHtml();
+  });
+}
+function lessonRow(id){
+  const t = TESTS[id], tp = splitTitle(t.title), r = lockFor(id);
+  return '<li><a class="rw" href="#' + id + '"><span class="par">' + esc(tp[1]) + '</span><span class="rwt">' + esc(tp[0]) + '<small>' + t.nq + ' сұрақ, ' + t.min + ' минут</small></span>' +
+    '<span class="rs">' + (!r ? '' : r.st === 'left' ? '<span class="down">0</span><small> / ' + (r.total || t.total) + '</small>' : r.score == null ? '<small>Тапсырылды</small>' : r.score + '<small> / ' + r.total + '</small>') + '</span></a></li>';
+}
+function lessonHtml(){
+  const kl = store.get('damu_kl', ''), all = [...new Set(CLASSES.concat(...ORDER.map(id => TESTS[id].classes || [])))];
+  const pick = '<fieldset class="kls" id="h_kl"><legend>' + (kl ? 'Сыныбыңыз' : 'Алдымен сыныбыңызды таңдаңыз') + '</legend>' + all.map(c => '<label><input type="radio" name="kl" value="' + esc(c) + '"' + (c === kl ? ' checked' : '') + '>' + esc(c) + '</label>').join('') + '</fieldset>';
+  if (!kl) return pick;
+  const mine = ORDER.filter(id => (TESTS[id].classes || []).includes(kl)).reverse(), any = ORDER.filter(id => !TESTS[id].classes), list = mine.concat(any);
+  const live = list.find(id => NOW.run[id] > Date.now() && !lockFor(id)), main = live || mine.find(id => !lockFor(id));
+  let go = '';
+  if (main){ const t = TESTS[main], tp = splitTitle(t.title);
+    go = '<div class="go">' + (live ? '<p class="live2">Тест қазір жүріп жатыр</p>' : '<p class="g-k">' + esc(tp[1] || 'Сабақ тесті') + '</p>') + '<h3 class="g-t">' + esc(tp[0]) + '</h3>' +
+      '<p class="g-d">' + t.nq + ' сұрақ, ' + t.min + ' минут. Сұрақтар мұғалім бастағанда ашылады.</p><a class="btn primary big" href="#' + main + '">Тестке кіру</a></div>'; }
+  else if (mine.length) go = '<p class="hint">' + esc(kl) + ' сыныбының барлық тестін тапсырып болдыңыз.</p>';
+  else go = '<p class="hint">' + esc(kl) + ' сыныбына арналған тест әзірге жоқ.</p>';
+  const rest = list.filter(id => id !== main);
+  return pick + go + (rest.length ? '<ul class="rows">' + rest.map(lessonRow).join('') + '</ul>' : '');
+}
 function homeView(){
-  S = null; document.title = 'DAMU тесттері'; document.body.classList.remove('testing');
-  const cards = ORDER.map((id, i) => {
-    const p = TESTS[id], tp = splitTitle(p.title), done = lockFor(id);
-    return `<article class="sheet tcard">
-      <div class="trow"><span class="chip">${esc(tp[1] || 'Тест')}</span>${done ? '<span class="state ok">Тапсырылды</span>' : ''}</div>
-      <h2 class="ttl">${esc(tp[0])}</h2>
-      ${TESTS[id].classes ? '<p class="tkl">Сыныптар: <b>' + esc(TESTS[id].classes.join(', ')) + '</b></p>' : ''}
-      <dl class="spec">
-        <div style="--c:var(--c1);--cs:var(--c1s)"><dt>Сұрақ</dt><dd>${p.nq}</dd></div>
-        <div style="--c:var(--c3);--cs:var(--c3s)"><dt>Уақыт</dt><dd>${p.min}<small> мин</small></dd></div>
-        <div style="--c:var(--c2);--cs:var(--c2s)"><dt>Нұсқалар</dt><dd>${p.nv}</dd></div>
-      </dl>
-      <a class="btn ${done ? '' : 'primary'} big" href="#${id}">${done ? 'Нәтижені көру' : 'Тестке кіру'}</a>
-    </article>`;
-  }).join('');
-  $('#app').innerHTML = '<main class="wrap">' + mast() + `
-    <section class="hero">
-      <p class="eyebrow">DAMU білім беру орталығы</p>
-      <h1 class="title big">Физикадан онлайн тест</h1>
-      ${teacherLine()}
-      <p class="hint">Мұғалім берген тестті таңдаңыз. Әр тестті бір рет қана тапсыруға болады, нәтиже мұғалімге өзі жіберіледі.</p>
+  S = null; document.title = 'DAMU: физикадан онлайн тест'; document.body.classList.remove('testing');
+  $('#app').innerHTML = '<main class="wrap home">' + mast() + `
+    <section class="hh">
+      <h1>Физикадан онлайн тест</h1>
+      <p class="eq" aria-label="Дельта: соңғы білім минус бастапқы білім"><i>Δ</i> = білім<sub>2</sub> − білім<sub>1</sub></p>
+      <p class="say">Әр тест сіздің өзгерісіңізді өлшейді: неше балл қосылғанын және қай бөлімді қайталау керегін көресіз.</p>
     </section>
-    <section class="tests">${cards}</section>
-    ${ubtBand()}
+    <div class="cols">
+      <section class="sec" aria-labelledby="h_l"><h2 class="h2" id="h_l">Сабақ тесті</h2><div class="sec" id="h_less">${lessonHtml()}</div></section>
+      <section class="sec" aria-labelledby="h_u"><h2 class="h2" id="h_u">ҰБТ-ға дайындық</h2>${ubtHomeCard()}</section>
+    </div>
+    <div class="who-t">${teacherLine()}</div>
     <p class="foot"><a href="#kamera">Камераны тексеру</a> · <a href="#mugalim">Мұғалім беті</a></p>
   </main>`;
+  $('#h_less').onchange = e => { if (e.target.name !== 'kl') return; store.set('damu_kl', e.target.value); $('#h_less').innerHTML = lessonHtml(); const c = $('#h_kl :checked'); if (c) c.focus({ preventScroll: true }); };
+  nowRunning();
   window.scrollTo(0, 0);
 }
-
 /* ---------- teacher monitor ---------- */
 const MON = { ws: null, prog: new Map(), ev: new Map(), filter: 'all', day: 'today', kl: 'all', conn: 'off', timer: 0, poll: 0, last: 0, clearArm: false };
 function sget(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
@@ -2342,6 +2467,7 @@ function route(){
   ubtStop();
   NAV.open = false; document.body.classList.remove('nav-open'); zClose();
   if (h === 'ubt') return ubtHomeView();
+  if (h === 'ubt-qate') return fixStart();
   if (UBT[h]) return ubtBoot(h);
   if (TESTS[h]){ studentBoot(TESTS[h], h); window.scrollTo(0, 0); return; }
   if (h === 'mugalim') return monitorView();
@@ -3010,32 +3136,15 @@ function accPanel(){
 /* ---------- signed in: who, and the tests taken ---------- */
 function accDate(t){ const d = new Date(t || 0), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
 function accMe(){
-  const s = ACC.ses, L = accLocal() || { recs: [] };
-  const ini = s.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  const rows = UBT_ORDER.map(id => ({ id: id, d: UBT[id], r: ubtRec(id) })).filter(x => x.r).map(x => {
-    const max = ubtMax(x.d);
-    if (x.r.st === 'done'){
-      const pct = Math.round(x.r.score / max * 100);
-      return '<li><div class="ah-t"><b>' + esc(x.d.title) + '</b><span class="hint">' + accDate(x.r.end) + ' · ' + dur(x.r.secs) + '</span></div>' +
-        '<div class="ah-s">' + x.r.score + ' / ' + max + '<small>' + pct + '%</small></div>' +
-        '<a class="btn sm" href="#' + x.id + '">Нәтиже және қатемен жұмыс</a></li>';
-    }
-    const n = x.d.q.filter((q, k) => uSome(q, x.r.ans[k])).length;
-    return '<li><div class="ah-t"><b>' + esc(x.d.title) + '</b><span class="hint">Басталған · ' + n + ' / ' + x.d.q.length + ' жауап</span></div>' +
-      '<div class="ah-s warn">—</div><a class="btn sm primary" href="#' + x.id + '">Жалғастыру</a></li>';
-  });
-  const unsent = L.recs.filter(x => !x.sent).length;
+  const s = ACC.ses, L = accLocal() || { recs: [] }, unsent = L.recs.filter(x => !x.sent).length;
   const note = ACC.conflict ? '<div class="note warn">Бұл логинді басқа біреу сізден бұрын тіркеп қойған, сондықтан нәтижелеріңіз тек осы құрылғыда сақталады. Шығып, басқа логинмен тіркеліңіз.</div>'
     : !L.remote ? '<p class="hint">Аккаунтыңыз осы құрылғыда ашық. Басқа құрылғыдан 5–15 минуттан соң кіре аласыз.</p>'
     : unsent ? '<p class="hint">' + unsent + ' нәтиже аккаунтқа әлі жіберілмеді: интернет қосылғанда өзі жіберіледі.</p>' : '';
   const rc = L.r ? '<p class="hint acc-rc">Қалпына келтіру коды жасалған. Жоғалтсаңыз, <button type="button" class="linkbtn" data-acc="rcode">жаңа код алыңыз</button>.</p>'
     : '<div class="note warn acc-rc"><span><b>Қалпына келтіру коды жоқ.</b> Құпиясөзді ұмытсаңыз, аккаунтты тек осы кодпен ашуға болады. Кодты қазір алып, сақтап қойыңыз.</span>' +
       '<button type="button" class="btn sm" data-acc="rcode">Қалпына келтіру кодын алу</button></div>';
-  return '<section class="sheet accme" id="accp"><div class="acc-top"><span class="acc-ava" aria-hidden="true">' + esc(ini || '?') + '</span>' +
-    '<div class="acc-who"><b>' + esc(s.name) + '</b><span class="hint">Логин: ' + esc(s.login) + '</span></div>' +
-    '<button type="button" class="btn sm" data-acc="out">Шығу</button></div>' + note + rc +
-    '<h2 class="h2">Менің нәтижелерім</h2>' +
-    (rows.length ? '<ol class="acc-hist">' + rows.join('') + '</ol>' : '<p class="hint">Әзірге тапсырылған тест жоқ. Төмендегі тесттердің бірін бастаңыз.</p>') + '</section>';
+  return '<details class="fold accme" id="accp"' + (ACC.conflict || !L.r ? ' open' : '') + '><summary>Аккаунт: ' + esc(s.name) + '</summary><div><p class="hint">Логин: ' + esc(s.login) + '</p>' + note + rc +
+    '<div><button type="button" class="btn sm" data-acc="out">Аккаунттан шығу</button></div></div></details>';
 }
 function accBlock(){ return ACC.ses ? accMe() : accPanel(); }
 /* a test page opened while signed out */
@@ -3053,11 +3162,58 @@ function accSyncPaint(){
 }
 
 /* ---------- entry on the home page ---------- */
-function ubtBand(){
-  if (!UBT_ORDER.length) return '';
-  return '<section class="sheet uband"><div class="ub-top"><span class="ub-badge" aria-hidden="true">ҰБТ</span><div><p class="eyebrow">Бөлек бөлім</p><h2 class="h2">ҰБТ-ға дайындық</h2></div></div>' +
-    '<p class="hint">ҰБТ форматындағы сынақ тесттер: 40 тапсырма, 50 балл. Тыйым жоқ, уақыт шектелмейді, калькулятор бар. Тіркеліп, логин мен құпиясөзбен кіресіз: тапсырған тесттеріңіздің нәтижесі мен қатемен жұмысы сақталады.</p>' +
-    '<a class="btn primary big" href="#ubt">ҰБТ бөліміне өту</a></section>';
+/* finished tests of this student, oldest first */
+function ubtDone(){ return UBT_ORDER.map(id => ({ id: id, d: UBT[id], r: ubtRec(id) })).filter(x => x.r && x.r.st === 'done').sort((a, b) => (a.r.end || 0) - (b.r.end || 0)); }
+function ubtPrev(id, r){ const b = ubtDone().filter(x => x.id !== id && (x.r.end || 0) < (r.end || 0)); return b.length ? b[b.length - 1] : null; }
+/* points by section, summed over several tests */
+function ubtSecs(list){
+  const m = new Map();
+  list.forEach(x => ubtTopicStats(x.d, String(x.r.pts).split('').map(Number), ubtTaskMax(x.d)).forEach(s => { const o = m.get(s.n) || { n: s.n, got: 0, max: 0 }; o.got += s.got; o.max += s.max; m.set(s.n, o); }));
+  return m;
+}
+/* own mistakes that are not solved again yet, by section; the weakest section first */
+function fixKey(){ return 'damu_fix_' + ACC.ses.h.slice(0, 16); }
+function fixDone(){ const f = ACC.ses ? store.get(fixKey(), null) : null; return f && typeof f === 'object' ? f : {}; }
+function ubtFixes(){
+  const f = fixDone(), done = ubtDone(), secs = ubtSecs(done), out = new Map();
+  done.forEach(x => { const pts = String(x.r.pts).split('').map(Number), mx = ubtTaskMax(x.d);
+    (x.d.topics || []).forEach(sec => sec.t.forEach(tp => tp.q.forEach(n => { if (pts[n - 1] >= mx[n - 1] || f[x.id + ':' + n]) return;
+      if (!out.has(sec.n)) out.set(sec.n, []); out.get(sec.n).push({ id: x.id, n: n, tp: tp.n }); }))); });
+  return [...out].map(([n, l]) => { const s = secs.get(n); return { n: n, list: l, pct: s && s.max ? Math.round(s.got / s.max * 100) : 0 }; })
+    .sort((a, b) => (b.list.length >= 3) - (a.list.length >= 3) || a.pct - b.pct || b.list.length - a.list.length);
+}
+/* the one thing to do next */
+function ubtNext(){
+  const go = (k, t, d, h, b, alt) => '<div class="go">' + (k ? '<p class="g-k">' + k + '</p>' : '') + '<h3 class="g-t">' + t + '</h3><p class="g-d">' + d + '</p><a class="btn primary big" href="' + h + '">' + b + '</a>' + (alt || '') + '</div>';
+  const run = UBT_ORDER.find(id => { const r = ubtRec(id); return r && r.st === 'started'; }), fresh = UBT_ORDER.find(id => !ubtRec(id)), fx = ubtFixes()[0];
+  if (run){ const d = UBT[run], n = d.q.filter((q, k) => uSome(q, ubtRec(run).ans[k])).length;
+    return go('Аяқталмаған тест', esc(d.title), 'Жауап берілді: ' + n + ' / ' + d.q.length + '. Жауаптарыңыз сақтаулы.', '#' + run, 'Жалғастыру'); }
+  const nt = fresh ? '<a class="alt" href="#' + fresh + '">Жаңа тест бастау: ' + esc(UBT[fresh].short) + '</a>' : '';
+  if (fx){ const k = Math.min(8, fx.list.length);
+    return go('Келесі қадам', esc(fx.n), 'Ең әлсіз бөліміңіз, ' + fx.pct + '%. Осы бөлімнен қате кеткен ' + k + ' тапсырманы қайта шығарыңыз.', '#ubt-qate', 'Қателерді түзету', nt); }
+  if (fresh) return go('Келесі қадам', esc(UBT[fresh].title), '40 тапсырма, 50 балл. Уақыт шектелмейді, калькулятор бар.', '#' + fresh, 'Тестті бастау');
+  return '<div class="note ok"><b>Барлық тест тапсырылды, барлық қате түзетілді.</b></div>';
+}
+/* the scores one after another; the last step is the Δ */
+function ubtWay(done){
+  const W = window.innerWidth < 640 || window.innerWidth >= 900 ? 350 : 660, H = 178, n = Math.max(2, Math.min(UBT_ORDER.length, done.length + 1)), px = 24, x = i => px + (W - 2 * px) * (n > 1 ? i / (n - 1) : 0), y = v => 138 - v / 50 * 108;
+  const p = done.map((a, i) => ({ x: x(i), y: y(a.r.score), v: a.r.score, s: a.d.short.replace(/^ҰБТ\s*/, '') })), L = p.length, dl = L > 1 ? dcls(p[L - 1].v - p[L - 2].v) : '';
+  let g = '<line class="ax" x1="0" x2="' + W + '" y1="138.5" y2="138.5"/>';
+  if (n > L){ const nx = x(L), ny = L ? p[L - 1].y : y(25); if (L) g += '<path class="ln nx" d="M' + p[L - 1].x + ' ' + p[L - 1].y + 'L' + nx + ' ' + ny + '"/>'; g += '<circle class="nx" cx="' + nx + '" cy="' + ny + '" r="6"/><text class="v nx" x="' + nx + '" y="' + (ny - 15) + '">?</text>'; }
+  if (L > 2) g += '<path class="ln" d="M' + p.slice(0, L - 1).map(a => a.x.toFixed(1) + ' ' + a.y.toFixed(1)).join('L') + '"/>';
+  if (L > 1) g += '<path class="ln ' + dl + '" d="M' + p[L - 2].x + ' ' + p[L - 2].y + 'L' + p[L - 1].x + ' ' + p[L - 1].y + '"/>';
+  p.forEach((a, i) => { const c = i === L - 1 ? dl : ''; g += '<circle class="' + c + '" cx="' + a.x + '" cy="' + a.y + '" r="6"/><text class="v ' + c + '" x="' + a.x + '" y="' + (a.y - 15) + '">' + a.v + '</text><text x="' + a.x + '" y="162">' + esc(a.s) + '</text>'; });
+  return '<figure class="way"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Тесттер бойынша балдарыңыз: ' + done.map(a => esc(a.d.short) + ' ' + a.r.score).join(', ') + '">' + g + '</svg></figure>';
+}
+/* the ҰБТ half of the home page */
+function ubtHomeCard(){
+  if (!ACC.ses) return '<p class="hint">ҰБТ форматындағы ' + UBT_ORDER.length + ' сынақ тест. Әрқайсысында 40 тапсырма, 50 балл, әр қатенің шығарылу жолы бар. Уақыт шектелмейді.</p>' +
+    '<a class="btn big" href="#ubt">ҰБТ бөліміне өту</a>';
+  const done = ubtDone(), L = done.length, fx = ubtFixes()[0], run = UBT_ORDER.find(id => { const x = ubtRec(id); return x && x.st === 'started'; }), fresh = UBT_ORDER.find(id => !ubtRec(id));
+  const row = (h, t, d, v) => '<li><a class="rw two" href="' + h + '"><span class="rwt">' + t + '<small>' + d + '</small></span><span class="rs">' + (v || '') + '</span></a></li>';
+  return (L ? '<div>' + deltaEq(done[L - 1].r.score, L > 1 ? done[L - 2].r.score : null) + '<p class="hint">' + (L > 1 ? 'Соңғы екі тесттің айырмасы' : 'Бастапқы нүктеңіз: ' + done[0].r.score + ' балл') + '</p></div>' : '<p class="hint">Әлі тест тапсырмадыңыз. Алғашқы тест бастапқы нүктеңізді береді.</p>') +
+    '<ul class="rows">' + (run ? row('#' + run, 'Бастаған тестті жалғастыру', esc(UBT[run].title)) : '') + (fx ? row('#ubt-qate', 'Қателерді түзету', esc(fx.n), fx.pct + '%') : '') + (!run && fresh ? row('#' + fresh, 'Жаңа тест бастау', esc(UBT[fresh].title)) : '') + '</ul>' +
+    '<a class="btn big" href="#ubt">Барлық тест пен нәтижелерім</a>';
 }
 function ubtRulesHtml(){
   return '<ol class="uformat">' + [
@@ -3071,37 +3227,81 @@ function ubtRulesHtml(){
 /* ---------- #ubt: the section page ---------- */
 function ubtHomeView(){
   S = null; ubtStop(); U.id = ''; document.title = 'ҰБТ-ға дайындық · DAMU'; document.body.classList.remove('testing');
-  const cards = UBT_ORDER.map(id => {
-    const d = UBT[id], r = ubtRec(id), max = ubtMax(d);
-    const st = r ? (r.st === 'done' ? '<span class="state ok">Тапсырылды · ' + r.score + ' / ' + max + '</span>' : '<span class="state warn">Басталған</span>') : '';
-    return `<article class="sheet ucard">
-      <div class="trow"><span class="chip">ҰБТ · Физика</span>${st}</div>
-      <h2 class="ttl">${esc(d.title)}</h2>
-      <p class="tkl">${esc(d.sub)}</p>
-      <dl class="spec">
-        <div style="--c:var(--c1);--cs:var(--c1s)"><dt>Тапсырма</dt><dd>${d.q.length}</dd></div>
-        <div style="--c:var(--c5);--cs:var(--c5s)"><dt>Ең жоғары балл</dt><dd>${max}</dd></div>
-        <div style="--c:var(--c2);--cs:var(--c2s)"><dt>Бөлім</dt><dd>${d.parts.length}</dd></div>
-      </dl>
-      <a class="btn ${r && r.st === 'done' ? '' : 'primary'} big" href="#${id}">${r ? (r.st === 'done' ? 'Нәтиже және қатемен жұмыс' : 'Жалғастыру') : ACC.ses ? 'Тестті бастау' : 'Кіріп, тестті бастау'}</a>
-    </article>`;
-  }).join('');
-  $('#app').innerHTML = '<main class="wrap">' + mast() + `
-    <section class="hero">
-      <p class="eyebrow">Бөлек бөлім</p>
-      <h1 class="title big">ҰБТ-ға дайындық</h1>
-      ${teacherLine()}
-      <p class="hint">Физикадан ҰБТ форматындағы сынақ тесттер. Бұл бөлімде тыйым жоқ: беттен шығуға болады, камера қосылмайды, уақыт шектелмейді. Есептеу үшін калькулятор бар.</p>
-    </section>
-    ${accBlock()}
-    <section class="tests">${cards}</section>
-    <section class="sheet"><h2 class="h2">ҰБТ форматы және бағалау</h2>${ubtRulesHtml()}<p class="hint">Барлығы 40 тапсырма, ең жоғары балл 50. Бағалау ҰБТ ережесі бойынша.</p></section>
-    <p class="foot"><a href="#">← Басты бет</a></p>
+  const done = ACC.ses ? ubtDone() : [], L = done.length, last = done[L - 1];
+  const rows = UBT_ORDER.map(id => { const d = UBT[id], r = ubtRec(id), pv = r && r.st === 'done' ? ubtPrev(id, r) : null, dl = pv ? r.score - pv.r.score : null;
+    const st = !r ? '40 тапсырма, 50 балл' : r.st === 'done' ? accDate(r.end) + ', ' + dur(r.secs) : 'Басталған: ' + d.q.filter((q, k) => uSome(q, r.ans[k])).length + ' / ' + d.q.length + ' жауап';
+    return '<li><a class="rw two" href="#' + id + '"><span class="rwt">' + esc(d.title.replace(/^Физика\.\s*/, '')) + '<small>' + st + '</small></span>' +
+      '<span class="rs">' + (r && r.st === 'done' ? r.score + '<small> / ' + ubtMax(d) + '</small>' + (dl ? '<br><small class="' + dcls(dl) + '">' + signed(dl) + '</small>' : '') : '') + '</span></a></li>'; }).join('');
+  const head = !ACC.ses ? '<p class="eq" aria-label="Дельта: белгісіз"><i>Δ</i> = <span class="q">?</span></p><p class="say">Алғашқы тест бастапқы нүктеңізді береді, келесісі өзгерісіңізді көрсетеді. Тыйым жоқ, уақыт шектелмейді, калькулятор бар.</p>'
+    : !L ? '<p class="eq" aria-label="Дельта: белгісіз"><i>Δ</i> = <span class="q">?</span></p><p class="say">Алғашқы тест бастапқы нүктеңізді береді. Екіншісінен кейін өзгерісіңіз шығады.</p>'
+    : deltaEq(last.r.score, L > 1 ? done[L - 2].r.score : null) + '<p class="say">' + (L > 1 ? 'Соңғы екі тесттің айырмасы, ' + esc(last.d.short) + ' және ' + esc(done[L - 2].d.short) + '. Ең жоғары балл 50.' : 'Бастапқы нүктеңіз: ' + last.r.score + ' балл. Келесі тест өзгерісіңізді көрсетеді.') + '</p>';
+  $('#app').innerHTML = '<main class="wrap home">' + mast() + `
+    <div class="hx${L ? ' two' : ''}"><section class="hh"><h1>ҰБТ-ға дайындық, физика</h1>${head}</section>
+    ${L ? ubtWay(done) : ''}</div>
+    <div class="cols">
+      <section class="sec">${ACC.ses ? ubtNext() : accPanel()}</section>
+      <section class="sec"><h2 class="h2">Сынақ тесттер</h2><ul class="rows">${rows}</ul></section>
+    </div>
+    <div>${ACC.ses ? accMe() : ''}<details class="fold"><summary>ҰБТ форматы және бағалау</summary><div>${ubtRulesHtml()}<p class="hint">Барлығы 40 тапсырма, ең жоғары балл 50. Бағалау ҰБТ ережесі бойынша.</p></div></details></div>
+    <div class="who-t">${teacherLine()}</div>
+    <p class="foot"><a href="#">Басты бет</a></p>
   </main>`;
   window.scrollTo(0, 0);
   accSyncPaint();
 }
 
+/* ---------- #ubt-qate: own mistakes of one section, solved again ----------
+   Up to 8 tasks. The answer is checked at once and the worked solution opens under it. A task solved
+   right leaves the list for good; a wrong one comes back next time. The test scores do not change. */
+const FX = { sec: '', list: [], i: 0, a: null, res: [], open: false };
+function fixStart(){
+  S = null; ubtStop(); U.id = '';
+  if (!ACC.ses){ location.hash = '#ubt'; return; }
+  const fx = ubtFixes()[0]; if (!fx){ location.hash = '#ubt'; return; }
+  Object.assign(FX, { sec: fx.n, list: fx.list.slice(0, 8), i: 0, a: null, res: [], open: false }); fixView();
+}
+function fixView(keep){
+  document.title = 'Қателерді түзету · DAMU'; const y = window.pageYOffset;
+  if (FX.i >= FX.list.length) return fixEnd();
+  const it = FX.list[FX.i], d = UBT[it.id], q = d.q[it.n - 1], R = uRight(d, q); if (!FX.a) FX.a = ubtEmpty(q);
+  const a = FX.a, chk = FX.open, pt = ubtPartOf(d, q.n);
+  const opt = (t, k, on, right, m, rw) => '<button type="button" class="opt' + (m ? ' multi' : '') + (chk ? right ? ' right' : on ? ' wrong' : '' : on ? ' on' : '') + '" data-fk="' + k + '" data-fr="' + rw + '" role="' + (m ? 'checkbox' : 'radio') + '" aria-checked="' + on + '"' + (chk ? ' disabled' : '') + '><span class="bub">' + LET[k] + '</span><span class="ot">' + t + '</span></button>';
+  const body = q.t === 'match' ? [0, 1].map(rw => '<div class="fx-row" role="radiogroup"><p>' + 'AB'[rw] + ') ' + q.r[rw] + '</p><div class="opts">' + q.o.map((t, k) => opt(t, k, a[rw] === k, R[rw] === k, false, rw)).join('') + '</div></div>').join('')
+    : (q.t === 'multi' ? '<p class="hint">Бір немесе бірнеше жауапты таңдаңыз: дұрысы 1-ден 3-ке дейін.</p>' : '') + '<div class="opts" role="' + (q.t === 'multi' ? 'group' : 'radiogroup') + '">' + q.o.map((t, k) => opt(t, k, a.includes(k), R.includes(k), q.t === 'multi', -1)).join('') + '</div>';
+  const c = q.c && d.ctx[q.c], ctx = c ? '<details class="uctx" open><summary><b>Ортақ мәтін: ' + esc(c.title) + '</b></summary><div class="uctx-b"><p>' + c.text + '</p>' + uFig(c.fig, true) + (c.qa || '') + '</div></details>' : '';
+  const good = chk && FX.res[FX.i];
+  $('#app').innerHTML = '<main class="wrap">' + mast() + '<div class="fx-top"><h1 class="title">' + esc(FX.sec) + '</h1><span class="hint">' + (FX.i + 1) + ' / ' + FX.list.length + '</span></div>' +
+    '<div class="fx-bar" aria-hidden="true">' + FX.list.map((_, k) => '<i class="' + (k < FX.res.length ? FX.res[k] ? 'ok' : 'bad' : k === FX.i ? 'cur' : '') + '"></i>').join('') + '</div>' +
+    '<article class="qsheet fxq"><p class="hint">' + esc(d.short) + ', ' + q.n + '-тапсырма. ' + esc(it.tp) + '</p>' + ctx + '<div class="qtext">' + q.q + '</div>' + uFig(q.fig, q.fig && q.fig.w > 900) + (q.qa ? '<div class="qtext">' + q.qa + '</div>' : '') + body +
+    '<div id="fx_r" aria-live="polite">' + (chk ? '<div class="note ' + (good ? 'ok' : 'bad') + '"><b>' + (good ? 'Дұрыс! Бұл қате түзетілді.' : 'Әзірге қате.') + '</b> ' + (good ? '' : 'Шығарылу жолын қарап шығыңыз, бұл тапсырма кейін қайта келеді.') + '</div>' : '') + '</div>' +
+    (chk ? uSolHtml(q, uNote(d, q), R) : '') + '</article>' +
+    '<button type="button" class="btn primary big" id="fx_go">' + (!chk ? 'Тексеру' : FX.i + 1 < FX.list.length ? 'Келесі тапсырма' : 'Аяқтау') + '</button><p class="foot"><a href="#ubt">Кейін жалғастырамын</a></p></main>';
+  decorateZoom($('.fxq')); window.scrollTo(0, keep ? y : 0);
+}
+function fixEnd(){
+  const ok = FX.res.filter(Boolean).length, n = FX.res.length, left = ubtFixes().reduce((a, x) => a + x.list.length, 0);
+  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><h1 class="title">' + esc(FX.sec) + '</h1><p class="eq"><b class="' + (ok ? 'up' : '') + '">' + ok + '</b> қате түзетілді</p>' +
+    '<p class="hint">' + (ok === n ? 'Осы жолғы ' + n + ' тапсырманың бәрін дұрыс шығардыңыз.' : 'Әлі қате: ' + (n - ok) + '. Олар келесіде қайта келеді.') + (left ? ' Барлық тест бойынша түзетілмеген қате: ' + left + '.' : ' Түзетілмеген қате қалмады.') + '</p>' +
+    (left ? '<button type="button" class="btn primary big" id="fx_more">Тағы түзету</button>' : '') + '<a class="btn big" href="#ubt">Нәтижелеріме оралу</a></section></main>';
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  if ((location.hash || '') !== '#ubt-qate') return;
+  if (e.target.closest('#fx_more')) return fixStart();
+  if (!$('.fxq')) return;
+  const it = FX.list[FX.i], d = it && UBT[it.id], q = d && d.q[it.n - 1]; if (!q) return;
+  const o = e.target.closest('[data-fk]');
+  if (o && !FX.open){ const k = +o.dataset.fk, rw = +o.dataset.fr;
+    if (rw >= 0) FX.a[rw] = k; else if (q.t === 'multi') FX.a = toggleIn(FX.a, k); else FX.a = [k];
+    fixView(true); const b = $('[data-fk="' + k + '"][data-fr="' + rw + '"]'); if (b) b.focus({ preventScroll: true }); return; }
+  if (e.target.closest('#fx_go')){
+    if (FX.open){ FX.i++; FX.a = null; FX.open = false; return fixView(); }
+    if (!uFull(q, FX.a)) return toast(q.t === 'match' ? 'A мен B үшін бір-бір жауап таңдаңыз' : 'Жауапты таңдаңыз');
+    const good = uPts(d, q, FX.a) === ubtPartOf(d, q.n).pts; FX.res[FX.i] = good; FX.open = true;
+    if (good){ const f = fixDone(); f[it.id + ':' + it.n] = Date.now(); store.set(fixKey(), f); }
+    fixView(true); $('#fx_r').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+});
 /* ---------- one ҰБТ test: cover → test → result ---------- */
 function ubtBoot(id){
   S = null; ubtStop(); U.id = id; U.d = UBT[id]; U.fresh = false; U.rvAll = false;
@@ -3444,18 +3644,32 @@ function ubtReview(){
     (!U.rvAll && good.length ? '<p class="hint">Толық балл алынған тапсырмалар: ' + good.join(', ') + '.</p>' : '') + '</section>';
 }
 const UBT_PASS = 5;   // 2026 ҰБТ: the pass mark of a profile subject is 5 points out of 50 (Ұлттық тестілеу орталығы)
+/* how every section changed: this test against all the earlier ones together (only where both have 4 points or more) */
+function ubtGrow(){
+  const r = U.rec, before = ubtDone().filter(x => x.id !== U.id && (x.r.end || 0) < (r.end || 0)); if (!before.length) return '';
+  const a = ubtSecs(before), b = ubtSecs([{ d: U.d, r: r }]);
+  const li = [...b.values()].map(n => { const w = a.get(n.n); if (!w || w.max < 4 || n.max < 4) return null; const p0 = Math.round(w.got / w.max * 100), p1 = Math.round(n.got / n.max * 100); return { n: n.n, p0: p0, p1: p1, d: p1 - p0 }; }).filter(Boolean).sort((x, y) => y.d - x.d);
+  if (!li.length) return '';
+  return '<section class="sheet"><h2 class="h2">Бөлімдер бойынша өзгеріс</h2><ul class="grow">' + li.map(x => { const c = dcls(x.d), lo = Math.min(x.p0, x.p1);
+    return '<li><span class="gn">' + esc(x.n) + '</span><span class="gv">' + x.p0 + '% → ' + x.p1 + '%<b class="' + c + '">' + (signed(x.d) || '0') + '</b></span>' +
+      '<span class="gb" aria-hidden="true"><i class="' + c + '" style="left:' + lo + '%;width:' + Math.abs(x.d) + '%"></i><u style="left:' + x.p0 + '%"></u><u class="now ' + c + '" style="left:' + x.p1 + '%"></u></span></li>'; }).join('') +
+    '</ul><p class="hint">Бос дөңгелек: бұрынғы ' + (before.length > 1 ? before.length + ' тесттің' : 'тесттің') + ' жалпы пайызы. Толық дөңгелек: осы тест.</p></section>';
+}
 function ubtResult(){
   const d = U.d, r = U.rec, max = ubtMax(d), pct = Math.round(r.score / max * 100);
   document.body.classList.remove('testing'); calcToggle(false); NAV.open = false; document.body.classList.remove('nav-open');
   const parts = ubtPartsSums(d, String(r.pts).split('')).map(x => '<div class="rpart"><span class="rp-n">' + x.p.n + ' бөлім</span><span class="rp-v">' + x.got + '<small> / ' + x.max + '</small></span>' +
     '<span class="rp-b" aria-hidden="true"><i style="width:' + Math.round(x.got / x.max * 100) + '%"></i></span><span class="rp-d">' + esc(x.p.name) + '</span></div>').join('');
-  const answered = d.q.filter((q, k) => uSome(q, r.ans[k])).length;
+  const pv = ubtPrev(U.id, r), answered = d.q.filter((q, k) => uSome(q, r.ans[k])).length;
   const rows = [['Тапсырушы', esc(r.name)], ['Жауап берілді', answered + ' / ' + d.q.length, 1], ['Уақыты', dur(r.secs), 1]];
   const wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(ubtText());
   $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><div class="rhead"><p class="eyebrow">Сіздің нәтижеңіз</p><h1 class="title">' + esc(d.title) + '</h1>' +
     '<p class="rmeta">' + esc(r.name) + (r.end ? ', ' + accDate(r.end) : '') + '</p></div>' +
-    scoreHero({ score: r.score, total: max, min: max === 50 ? UBT_PASS : 0, cheer: ubtCheer(pct), sticker: stkInline(pct) }) +
-    '<div class="rparts">' + parts + '</div>' + protocol(rows) + '</section>' + ubtStats() +
+    scoreHero({ score: r.score, total: max, min: max === 50 ? UBT_PASS : 0, delta: true, prev: pv ? pv.r.score : null, fresh: U.fresh,
+      say: pv ? (r.score > pv.r.score ? esc(pv.d.short) + ' тестінен ' + (r.score - pv.r.score) + ' балл көп жинадыңыз.' : r.score < pv.r.score ? esc(pv.d.short) + ' тестінен ' + (pv.r.score - r.score) + ' балл аз. Төмендегі бөлімдерден басталық.' : esc(pv.d.short) + ' тестімен бірдей балл.')
+        : 'Бұл бастапқы нүктеңіз. Келесі тесттен кейін осы жерде өзгерісіңіз шығады.' }) + '</section>' +
+    ubtGrow() + (ubtFixes().length ? ubtNext() : '') +
+    '<section class="sheet"><h2 class="h2">Балл қалай жиналды</h2><div class="rparts">' + parts + '</div>' + protocol(rows) + '</section>' + ubtStats() +
     '<section class="sheet"><h2 class="h2">Мұғалімге жіберу</h2><div id="u_sendst">' + ubtSendNote() + '</div>' +
     '<div class="fallback" id="u_fb"' + (U.sendState === 'fail' ? '' : ' hidden') + '><div class="row"><button class="btn primary" id="u_retry">Қайта жіберу</button><button class="btn" id="u_cp">Мәтінді көшіру</button></div>' +
     '<a class="btn primary wa big" target="_blank" rel="noopener" href="' + esc(wa) + '">Мұғалімге WhatsApp-пен жіберу</a><pre class="rep">' + esc(ubtText()) + '</pre></div></section>' +
