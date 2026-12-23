@@ -1,0 +1,12 @@
+{
+  // DAMU тест сервері. Орнату: npx wrangler deploy
+  "name": "damu-test",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "vars": { "ORIGINS": "https://orazkhanuly95-glitch.github.io" },
+  // SETUP_CODE — бір реттік орнату коды, құпия ретінде бөлек қойылады (репозиторийге жазылмайды)
+  "durable_objects": { "bindings": [{ "name": "SCHOOL", "class_name": "School" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["School"] }],
+  "observability": { "enabled": true }
+}

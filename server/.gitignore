@@ -1,0 +1,4 @@
+node_modules/
+.wrangler/
+*qory*.json
+.dev.vars
