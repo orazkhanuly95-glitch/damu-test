@@ -843,6 +843,110 @@ body.testing #camdot{bottom:calc(98px + env(safe-area-inset-bottom));width:58px;
 .opt.right{border-color:var(--ok);background:var(--ok-soft);box-shadow:inset 0 0 0 1px var(--ok)} .opt.right .bub{background:var(--ok);border-color:var(--ok);color:var(--card)}
 .opt.wrong{border-color:var(--bad);background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)} .opt.wrong .bub{background:var(--bad);border-color:var(--bad);color:var(--card)}
 .fx-row{display:flex;flex-direction:column;gap:10px} .fx-row+.fx-row{border-top:1px solid var(--line);padding-top:16px} .fx-row>p{font-weight:550}
+/* ---------- the stage and the instrument ----------
+   The Δ lives on a dark stage, like a lit instrument in a dark lab; the working part of every page stays paper.
+   The instrument is a scale bent into a delta: one division per point. Paper = the score before, green = gained,
+   red = lost, dim = not reached. The same divisions count tasks on the test screen and answers on the teacher's board. */
+:root{--stage:#1f2329;--on-st:#f4f4f0;--st-2:#a9afb7;--st-dim:#3b4149;--st-up:#62cb90;--st-down:#f28a74}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--stage:#101215;--st-dim:#30353b}}
+:root[data-theme="dark"]{--stage:#101215;--st-dim:#30353b}
+.stage{background:var(--stage);color:var(--on-st);--ink:var(--on-st);--ink-2:var(--st-2);--ink-3:#7d848d;--ok:var(--st-up);--bad:var(--st-down);--brand:var(--on-st);--on-brand:var(--stage);--cur:#9cc7f2}
+.stage .wrap{padding-block:16px 30px;gap:20px}
+.stage .mast{min-height:26px}
+body:has(.stage)::before{background:var(--stage)}
+.stage+main.wrap{padding-top:30px}
+.stage .linkbtn,.stage a:not(.btn):not(.brand){color:var(--on-st)}
+.inst{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.inst .s{fill:none;stroke-width:15;stroke:var(--st-dim)} .inst .s.b{stroke:var(--on-st)} .inst .s.up{stroke:var(--st-up)} .inst .s.down{stroke:var(--st-down)}
+.inst .nm{font:500 11.5px var(--f-sans);fill:var(--st-2);text-anchor:middle;dominant-baseline:central}
+.inst .n{font:650 60px/1 var(--f-sans);letter-spacing:-.035em;fill:var(--on-st);text-anchor:middle} .inst .o{font:500 13.5px var(--f-sans);fill:var(--st-2);text-anchor:middle}
+.inst .h{cursor:grab;outline:none} .inst .h:active{cursor:grabbing} .inst .h .t{fill:transparent} .inst .h .k{fill:var(--stage);stroke:var(--on-st);stroke-width:3.5} .inst .h.h2 .k{fill:var(--on-st)}
+.inst .h:focus-visible .k{stroke:#9cc7f2;stroke-width:5}
+.fresh .inst .s:not(.e){animation:lit .01s linear calc(.25s + var(--i)*var(--st,18ms)) backwards}
+@keyframes lit{from{stroke:var(--st-dim)}}
+.stage .eq{color:var(--on-st)} .stage .eq .q{color:var(--st-2)}
+
+.hero2{display:grid;gap:14px;align-items:center;padding-top:14px}
+.hero2 h1{font:500 1.02rem/1.4 var(--f-sans);color:var(--st-2)}
+.hero2 .big{font-size:clamp(2.3rem,10.3vw,4.7rem);line-height:1.08}
+.hero2 .say{font-size:1.04rem;line-height:1.5;max-width:42ch;color:var(--on-st)}
+.hero2 .tx{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hero2 .fig{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.hero2 .fig .inst{max-width:236px}
+.hero2 .cap{font-size:.92rem;line-height:1.45;color:var(--st-2);text-align:center}
+@media (min-width:900px){ .hero2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;padding:26px 0 18px} .hero2 .fig .inst{max-width:330px} .hero2 .tx{gap:20px} .hero2 .say{font-size:1.14rem} }
+.stage .way .ax{stroke:var(--st-dim)} .stage .way .ln.nx{stroke:var(--st-2);opacity:.6} .stage .way circle.nx{fill:var(--stage);stroke:var(--st-2)}
+.stage .way{width:100%}
+
+.res2{display:grid;gap:16px;justify-items:center;padding-top:6px}
+.res2 .tt{justify-self:stretch;display:flex;flex-direction:column;gap:5px} .res2 .tt h1{font:600 1.45rem/1.25 var(--f-sans);letter-spacing:-.01em;text-wrap:balance} .res2 .tt p{color:var(--st-2);font-size:.95rem}
+.res2 .inst{max-width:292px}
+.res2 .dt{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:44ch} .res2 .dt .eq{font-size:clamp(1.9rem,8.4vw,2.7rem)}
+.res2 .cheer{font-weight:400;font-size:1.06rem;line-height:1.5;color:var(--on-st)}
+.res2 .rpass{background:none;padding:0}
+.res2 .stk{width:92px;height:92px;rotate:-7deg} .res2 .stk svg{display:block;width:100%;height:100%}
+.res2.fresh .stk{animation:stkin .5s cubic-bezier(.2,1.5,.4,1) 1.25s backwards} @keyframes stkin{from{opacity:0;scale:.4}}
+@media (min-width:720px){ .res2{grid-template-columns:320px minmax(0,1fr);column-gap:44px;align-items:center;justify-items:start} .res2 .tt{grid-column:1/-1} .res2 .inst{max-width:320px} .res2 .dt{align-items:flex-start;text-align:left} }
+@media (prefers-reduced-motion:reduce){ .fresh .inst .s:not(.e),.res2.fresh .stk,.sweep .inst .s{animation:none!important} }
+
+/* the next thing to do: paper with a graphite edge (the stage is the only dark place on a page) */
+.go{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+.go .g-k,.go .g-d{color:var(--ink-2)} .go .btn{background:var(--brand);border-color:var(--brand);color:var(--on-brand)} .go .alt{color:var(--ink)}
+.go .live2{color:var(--ok)} .go .live2::before{background:var(--ok)} .go :focus-visible{outline-color:var(--cur)}
+@media (hover:hover){ .go .btn.primary:not([disabled]):hover{background:color-mix(in srgb,var(--brand) 86%,var(--card))} }
+.klsel{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1.02rem} .klsel b{font-weight:650}
+
+/* divisions: one per task */
+.prog.tk{height:auto;display:flex;gap:2px;max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 9px}
+.prog.tk i{flex:1 1 0;width:auto;height:6px;background:var(--line);transition:background-color .15s} .prog.tk i.half{background:var(--ink-3)} .prog.tk i.done{background:var(--ink)} .prog.tk i.fl{background:var(--flag)} .prog.tk i.cur{background:var(--cur);height:10px;margin-top:-4px}
+
+/* entry */
+.gate{max-width:1000px} .gh{display:flex;flex-direction:column;gap:8px;padding:14px 2px 6px} .gh .title{font-size:clamp(1.55rem,5.4vw,2.2rem);line-height:1.18;max-width:36ch} .gh p{color:var(--ink-2)}
+.gcols{display:grid;gap:28px} @media (min-width:900px){ .gcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start} }
+.four{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)} .four li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:15px 0;border-bottom:1px solid var(--line);font-size:.96rem;line-height:1.5;color:var(--ink-2)}
+.four svg{color:var(--ink);margin-top:1px} .four b{display:block;color:var(--ink);font-weight:600;font-size:1.03rem;line-height:1.35;margin-bottom:3px} .four strong{color:var(--bad);font-weight:600}
+
+/* waiting room */
+body.waiting{background:var(--stage)} body.waiting::before{background:var(--stage)}
+.stage.room{min-height:calc(100dvh - 24px)} .room .in{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding-top:12px}
+.room .inst{max-width:216px} .room h1{font:600 1.5rem/1.25 var(--f-sans);text-wrap:balance} .room .me{font-size:1.04rem} .room .hint{max-width:40ch}
+.sweep .inst .s{animation:sweep 3.6s linear calc(var(--i)*72ms) infinite} @keyframes sweep{0%,18%{stroke:var(--on-st)}40%,100%{stroke:var(--st-dim)}}
+.stage .note{background:#2b3037;color:var(--on-st);box-shadow:none;text-align:left} .stage .note.ok{box-shadow:inset 3px 0 0 var(--st-up)} .stage .note.warn{box-shadow:inset 3px 0 0 #e8b264} .stage .note.bad{box-shadow:inset 3px 0 0 var(--st-down)}
+.room #camst,.room #wst{align-self:stretch;max-width:460px;width:100%;margin-inline:auto}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .stage .note{background:#22262b} }
+
+/* ---------- teacher ---------- */
+.tch{max-width:1120px;gap:22px}
+.tch .mast .live{margin-left:auto}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin-inline:-2px}
+.tabs button{appearance:none;border:0;background:none;color:var(--ink-2);font:550 1rem/1 var(--f-sans);padding:14px 12px 13px;min-height:46px;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button:focus-visible{outline-offset:-3px}
+.tpane{display:flex;flex-direction:column;gap:22px} .tpane[hidden]{display:none}
+.tset{display:grid;gap:18px} @media (min-width:900px){ .tset{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start} }
+.tsel{width:100%;font:500 1.05rem/1.3 var(--f-sans);color:var(--ink);background:var(--card);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:12px 14px;min-height:52px}
+.code2{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px dashed var(--line-2);border-radius:var(--r-sm);padding:12px 16px;min-height:52px} .code2 span{font-size:.95rem;color:var(--ink-2)} .code2 b{font:600 1.7rem/1 var(--f-code);letter-spacing:.12em}
+.lp{background:var(--stage);border-radius:var(--r);padding:22px 24px;display:grid;gap:16px 28px;align-items:center}
+.lp .lt{font:600 1.22rem/1.3 var(--f-sans)} .lp .ls{color:var(--st-2);font-size:.98rem;line-height:1.5;margin-top:4px} .lp .ls b{color:var(--on-st)}
+.lp .big2{font:650 clamp(3rem,13vw,4.4rem)/.95 var(--f-sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.lp .big2 small{font:500 1.05rem/1 var(--f-sans);letter-spacing:0;color:var(--st-2);margin-left:8px}
+.lp .btn{min-height:58px;font-size:1.1rem;padding-inline:34px;background:var(--on-st);border-color:var(--on-st);color:var(--stage)} .lp .btn.stop{background:transparent;color:var(--on-st);border-color:var(--st-2)} .lp .btn.stop[data-arm="1"]{background:var(--st-down);border-color:var(--st-down);color:var(--stage)}
+.lp .tline2{grid-column:1/-1;display:flex;gap:2px} .lp .tline2 i{flex:1 1 0;height:9px;background:var(--st-dim)} .lp .tline2 i.on{background:var(--on-st)}
+@media (min-width:760px){ .lp{grid-template-columns:minmax(0,1fr) auto auto} }
+.bd-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px} .bd-s{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.98rem;color:var(--ink-2)} .bd-s b{color:var(--ink);font-weight:650} .bd-s .x b{color:var(--bad)}
+.board{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:8px}
+.board button{appearance:none;width:100%;height:100%;min-height:98px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line-2);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0}
+.board .bn{font:550 .97rem/1.25 var(--f-sans);overflow-wrap:anywhere} .board .bn small{color:var(--ink-3);font-weight:500;margin-right:5px} .board .bs{margin-top:auto;font-size:.88rem;line-height:1.3;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px;align-items:baseline} .board .bs b{color:var(--ink);font-weight:650;font-size:1rem;white-space:nowrap}
+.board .tkk{display:flex;gap:2px} .board .tkk i{flex:1 1 0;height:6px;background:var(--line)} .board .tkk i.on{background:var(--ink)}
+.board .none button{background:none;border-style:dashed;color:var(--ink-2)} .board .wait button{border-color:var(--ink-3)}
+.board .fin button{background:var(--ok-soft);border-color:transparent} .board .fin .tkk i.on{background:var(--ok)} .board .fin .tkk i{background:color-mix(in srgb,var(--ok) 22%,var(--ok-soft))}
+.board .out button{background:var(--bad-soft);border-color:transparent} .board .out .bs{color:var(--bad)}
+.board .bw{font-size:.84rem;color:var(--flag);font-weight:550}
+.fsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:1rem;color:var(--ink-2)} .sum b{color:var(--ink);font-size:1.5rem;font-weight:650;margin-right:6px;letter-spacing:-.02em}
+.dlgb .protocol{margin:0}
+.tch .plist{gap:0;border-top:1px solid var(--line)} .tch .prow{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 2px}
+@media (max-width:480px){ .board{grid-template-columns:repeat(2,minmax(0,1fr))} .tabs button{padding-inline:10px;font-size:.96rem} }
 </style>
 </head>
 <body>
@@ -939,6 +1043,7 @@ const WHY = {
   cam: 'камера 3 рет ескерту берді (жан-жағына қарау, сөйлесу, бет көрінбеуі немесе қасындағы басқа адам)'
 };
 const DMARK = '<svg class="dmark" viewBox="0 0 19 17" aria-hidden="true"><path d="M9.5 2.6 16.9 15.4H2.1Z" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+function calm(){ document.body.classList.remove('waiting'); demoOff(); }
 function mast(){
   const u = /^#ubt/.test(location.hash || '');
   return '<header class="mast"><a class="brand" href="' + (u ? '#ubt' : '#') + '">' + DMARK + 'DAMU' + (u ? '<span class="wm-ubt">ҰБТ</span>' : '') + '</a><span class="mast-r">' + (/^#?(ubt)?$/.test(location.hash || '') ? '' : u ? 'ҰБТ-ға дайындық, физика' : 'Физикадан онлайн тест') + '</span></header>';
@@ -962,6 +1067,7 @@ const ICON = {
 };
 /* ---------- shared pieces of the test screen ---------- */
 const NAV = { open: false };
+function progTicks(l, cur){ return '<div class="prog tk" aria-hidden="true">' + l.map((x, k) => '<i class="' + (k === cur ? 'cur' : x[2] ? 'fl' : x[0] ? 'done' : x[1] ? 'half' : '') + '"></i>').join('') + '</div>'; }
 function navCell(k, n, st){
   return '<button class="cell' + (st.done ? ' done' : st.half ? ' half' : '') + (st.cur ? ' cur' : '') + (st.fl ? ' fl' : '') + '" data-k="' + k + '" aria-label="' + n + '-' + (st.word || 'тапсырма') +
     (st.done ? ', жауап берілді' : st.half ? ', жартылай толтырылған' : ', жауап жоқ') + (st.fl ? ', белгіленген' : '') + '"' + (st.cur ? ' aria-current="step"' : '') + '>' + n + '</button>';
@@ -1069,18 +1175,52 @@ function deltaEq(now, was){
   return d == null ? '<p class="eq" aria-label="Өзгеріс келесі тесттен кейін шығады"><i>Δ</i> = <span class="q">?</span> − ' + now + '</p>'
     : '<p class="eq" aria-label="Өзгеріс: ' + now + ' минус ' + was + ', ' + (d > 0 ? 'плюс ' : d < 0 ? 'минус ' : '') + Math.abs(d) + ' балл"><i>Δ</i> = ' + now + ' − ' + was + ' = <b class="' + dcls(d) + '">' + signed(d) + '</b></p>';
 }
-function scoreHero(o){
-  const pct = o.total ? Math.round(o.score / o.total * 100) : 0, P = 'M20 176 L110 18 L200 176 L47 176', f = v => (o.total ? v / o.total * 100 : 0).toFixed(2);
-  const seg = (c, a, b) => b > a ? '<path class="' + c + '" d="' + P + '" pathLength="100" stroke-dasharray="' + (f(b) - f(a)).toFixed(2) + ' 100" stroke-dashoffset="' + (-f(a)) + '"/>' : '';
-  const was = o.prev, lo = was == null ? o.score : Math.min(was, o.score);
-  const tri = '<svg class="dtri" viewBox="0 0 220 190" role="img" aria-label="' + o.total + ' балдан ' + o.score + '"><path class="tk" d="' + P + '"/>' + seg('bs' + (was == null ? ' mv' : ''), 0, lo) +
-    (was == null ? '' : o.score > was ? seg('up mv', was, o.score) : seg('down mv', o.score, was)) +
-    '<text class="n" x="110" y="138">' + o.score + '</text><text class="o" x="110" y="159">' + o.total + ' балдан</text></svg>';
-  const pass = !o.min ? '' : o.score >= o.min ? '' : '<p class="rpass bad">' + ICON.no + 'Шекті балл жиналмады: тағы ' + (o.min - o.score) + ' балл керек (шегі ' + o.min + ').</p>';
-  return '<div class="dres' + (o.fresh ? ' fresh' : '') + '">' + tri + '<div class="dt">' + (o.delta ? deltaEq(o.score, was) : '<p class="eq">' + pct + '%</p>') +
-    (o.say ? '<p class="cheer">' + o.say + '</p>' : o.cheer ? '<p class="cheer">' + esc(o.cheer) + '</p>' : '') + pass + '</div></div>';
+/* the scale bent into a delta: n divisions, lit up to `lo`, then up to `hi` in the colour of the change */
+const DP = [[34, 210], [134, 34], [234, 210], [64, 210]], DC = {};
+/* the three sides stop short of the corners, so the divisions never run into each other */
+function dSegs(n){
+  if (DC[n]) return DC[n];
+  const sd = [0, 1, 2].map(i => { const a = DP[i], b = DP[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), i0 = i ? 14 : 0, i1 = i < 2 ? 14 : 0, at = t => [a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]; return { a: i0, L: L - i0 - i1, at: at }; });
+  const T = sd.reduce((x, y) => x + y.L, 0), c = sd.map(x => Math.max(n > 2 ? 1 : 0, Math.floor(n * x.L / T))); let k = 0; while (c[0] + c[1] + c[2] < n) c[k++ % 3]++; while (c[0] + c[1] + c[2] > n) c[c.indexOf(Math.max(...c))]--;
+  const out = []; sd.forEach((x, i) => { const u = x.L / c[i], g = Math.min(3.2, u * .32); for (let q = 0; q < c[i]; q++) out.push({ p: x.at(x.a + q * u + (q ? g / 2 : 0)), q: x.at(x.a + (q + 1) * u - (q < c[i] - 1 ? g / 2 : 0)), i: i }); });
+  return DC[n] = out;
 }
-function fatal(msg){ $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><h1 class="title">Тест ашылмады</h1><div class="note bad">' + esc(msg) + '</div></section></main>'; }
+function dPos(v, n){ const l = dSegs(n); return v <= 0 ? [l[0].p[0], l[0].p[1], 0] : [l[v - 1].q[0], l[v - 1].q[1], l[v - 1].i]; }
+function dInst(o){
+  const n = Math.max(1, o.total), f = v => v.toFixed(1);
+  let h = dSegs(n).map((z, k) => '<path class="s ' + (k < o.lo ? 'b' : k < o.hi ? o.cls : 'e') + '" style="--i:' + k + '" d="M' + f(z.p[0]) + ' ' + f(z.p[1]) + 'L' + f(z.q[0]) + ' ' + f(z.q[1]) + '"/>').join('');
+  if (n === 50) for (let v = 0; v <= 50; v += 10){ const p = dPos(v, 50), i = p[2], w = i === 0 ? [-.87, -.5] : i === 1 ? [.87, -.5] : [0, 1]; h += '<text class="nm" x="' + f(p[0] + w[0] * 20) + '" y="' + f(p[1] + w[1] * 20) + '">' + v + '</text>'; }
+  if (o.n != null) h += '<text class="n" x="134" y="176">' + o.n + '</text>' + (o.sub ? '<text class="o" x="134" y="194">' + o.sub + '</text>' : '');
+  return '<svg class="inst" viewBox="0 0 268 240" ' + (o.live ? 'role="group" aria-label="' + o.live + '"' : 'role="img" aria-label="' + (o.label || '') + '"') + ' style="--st:' + Math.round(900 / n) + 'ms">' + h + (o.more || '') + '</svg>';
+}
+/* the result on the stage */
+function resultStage(o){
+  const was = o.prev, lo = was == null ? o.score : Math.min(was, o.score), hi = was == null ? o.score : Math.max(was, o.score), pct = o.total ? Math.round(o.score / o.total * 100) : 0;
+  const pass = !o.min || o.score >= o.min ? '' : '<p class="rpass bad">' + ICON.no + 'Шекті балл жиналмады: тағы ' + (o.min - o.score) + ' балл керек (шегі ' + o.min + ').</p>';
+  return '<div class="stage"><div class="wrap home">' + mast() + '<section class="res2' + (o.fresh ? ' fresh' : '') + '"><div class="tt"><h1>' + o.title + '</h1><p>' + o.meta + '</p></div>' +
+    (o.score == null ? '<div id="r_check" aria-live="polite">' + checkingHtml() + '</div>' : o.hide ? '<div class="note">Жауаптарыңыз қабылданды. Нәтижені мұғалім хабарлайды.</div>' :
+      dInst({ total: o.total, lo: lo, hi: hi, cls: was != null && o.score < was ? 'down' : 'up', n: o.score, sub: o.total + ' балдан', label: o.total + ' балдан ' + o.score }) +
+      '<div class="dt">' + (o.delta ? deltaEq(o.score, was) : '<p class="eq">' + pct + '%</p>') + (o.say ? '<p class="cheer">' + o.say + '</p>' : '') + pass + (o.sticker && (was == null || o.score >= was) ? '<div class="stk" title="' + esc(stkTitle(pct)) + '">' + stkSvg(stkKind(pct), 'stk-img') + '</div>' : '') + '</div>') + '</section></div></div>';
+}
+/* the home stage: two points on the scale that can be moved by hand (or with the arrow keys) */
+const DEMO = { a: 21, b: 34 };
+function demoHtml(){
+  const a = DEMO.a, b = DEMO.b, hd = (v, c, l) => { const p = dPos(v, 50); return '<g class="h ' + c + '" tabindex="0" role="slider" aria-label="' + l + '" aria-valuemin="0" aria-valuemax="50" aria-valuenow="' + v + '" data-h="' + c + '"><circle class="t" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="26"/><circle class="k" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="11"/></g>'; };
+  return dInst({ total: 50, lo: Math.min(a, b), hi: Math.max(a, b), cls: b < a ? 'down' : 'up', n: b, live: 'Δ шкаласы: екі нүктені жылжытуға болады', more: hd(a, 'h1', 'Бірінші тесттің балы') + hd(b, 'h2', 'Екінші тесттің балы') }) + deltaEq(b, a);
+}
+function demoWire(){
+  const box = $('#demo'); if (!box) return; let act = null;
+  const paint = foc => { box.classList.remove('fresh'); box.innerHTML = demoHtml(); if (foc){ const g = box.querySelector('.' + foc); if (g) g.focus({ preventScroll: true }); } };
+  const val = e => { const r = box.querySelector('svg').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 268, y = (e.clientY - r.top) / r.height * 240; let bv = 0, bd = 1e9;
+    for (let v = 0; v <= 50; v++){ const p = dPos(v, 50), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd){ bd = d; bv = v; } } return bv; };
+  box.addEventListener('pointerdown', e => { if (!e.target.closest('svg')) return; const g = e.target.closest('.h'), v = val(e); act = g ? g.dataset.h : Math.abs(v - DEMO.a) < Math.abs(v - DEMO.b) ? 'h1' : 'h2'; if (g || e.pointerType === 'mouse'){ e.preventDefault(); } else { act = null; return; } });
+  window.addEventListener('pointermove', DEMO.mv = e => { if (!act || !box.isConnected) return; const k = act === 'h1' ? 'a' : 'b', v = val(e); if (DEMO[k] !== v){ DEMO[k] = v; paint(act); } });
+  window.addEventListener('pointerup', DEMO.up = () => { act = null; });
+  box.addEventListener('touchmove', e => { if (act) e.preventDefault(); }, { passive: false });
+  box.addEventListener('keydown', e => { const g = e.target.closest('.h'); if (!g) return; const k = g.dataset.h === 'h1' ? 'a' : 'b', d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (!d) return; e.preventDefault(); DEMO[k] = Math.min(50, Math.max(0, DEMO[k] + d)); paint(g.dataset.h); });
+}
+function demoOff(){ if (DEMO.mv){ window.removeEventListener('pointermove', DEMO.mv); window.removeEventListener('pointerup', DEMO.up); DEMO.mv = null; } }
+function fatal(msg){ calm(); $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><h1 class="title">Тест ашылмады</h1><div class="note bad">' + esc(msg) + '</div></section></main>'; }
 function recKey(){ return 'damu_r_' + S.cfg.id + '_' + S.slug; }
 function getRec(){ return S.cfg.pv ? S.rec : store.get(recKey(), null); }
 function setRec(r){ S.rec = r; if (!S.cfg.pv){ store.set(recKey(), r); LOCK.write(r); } }
@@ -1140,7 +1280,7 @@ window.addEventListener('storage', e => {
   if (r.st === 'started'){ S.rec = r; S.name = r.name || ''; S.num = r.num || ''; S.vi = r.vi || 0; return blockedView(); }
   resumeFromRec(r, true);
 });
-function blockedView(){
+function blockedView(){ calm();
   document.body.classList.remove('testing');
   $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><h1 class="title">Тест басқа терезеде ашылған</h1>' +
     '<div class="note bad">Тестті бір рет қана тапсыруға болады. Бұл терезені жабыңыз.</div></section></main>';
@@ -1154,35 +1294,20 @@ function resumeFromRec(r, again){
   if (!r.sent && r.tok) report(finalEv(r), r);
 }
 /* ---------- cover sheet ---------- */
-function gateView(){
+function gateView(){ calm();
   const c = S.cfg, nq = c.nq, common = c.mode !== 'p';
   const tp = splitTitle(c.title);
   document.body.classList.remove('testing');
-  $('#app').innerHTML = '<main class="wrap">' + mast() + `
-  <section class="sheet">
-    <p class="eyebrow">Тест${tp[1] ? ' · ' + esc(tp[1]) : ''}</p>
-    <h1 class="title">${esc(tp[0])}</h1>
-    ${teacherLine()}
-    <dl class="spec">
-      <div style="--c:var(--c1);--cs:var(--c1s)"><dt>Сұрақ</dt><dd>${nq}</dd></div>
-      <div style="--c:var(--c3);--cs:var(--c3s)"><dt>Уақыт</dt><dd>${c.min}<small> мин</small></dd></div>
-      ${common ? '<div style="--c:var(--c2);--cs:var(--c2s)"><dt>Нұсқалар</dt><dd>' + c.nv + '</dd></div>' : '<div style="--c:var(--c2);--cs:var(--c2s)"><dt>Нұсқа</dt><dd>' + c.vn + '</dd></div>'}
-    </dl>
-    ${c.pv ? '<div class="note warn">Сынақ режимі: нәтиже сақталмайды.</div>' : ''}
-  </section>
-  <section class="sheet">
-    <h2 class="h2">Тест ережесі</h2>
-    <ol class="rules">
-      <li><span>Тест басталған соң басқа қолданбаға, басқа бетке немесе басқа қойындыға өтуге болмайды.</span></li>
-      <li><span>Экранды өшіруге, бетті жаңартуға не жабуға, экранды екіге бөлуге болмайды.</span></li>
-      <li><span>Тест мұғалімнің белгісімен барлық оқушыда бірден басталады. Басталғаннан кейін 2 минуттан соң кіруге болмайды.</span></li>
-      <li><span>Тест кезінде телефонның алдыңғы камерасы қосулы тұрады, бетіңіз көрініп тұруы керек. Жан-жағыңызға қарасаңыз, сөйлессеңіз немесе бетіңіз көрінбесе, дыбыс пен діріл арқылы ескерту беріледі. <b>3 ескертуден кейін нәтиже 0.</b> Видео жазылмайды, ешқайда жіберілмейді.</span></li>
-      <li><span>Хабарландыру тізімін ашсаңыз, мекенжай жолын не браузер мәзірін бассаңыз — ескерту беріледі (ол да 3 ескертудің біріне саналады). Тест бетіне 4 секунд ішінде қайтпасаңыз, нәтиже 0.</span></li>
-      <li><span>Тестті бір рет қана тапсыруға болады. Ереже бұзылса, тест сол сәтте тоқтайды, нәтиже <b>0</b> болады және тестке қайта кіру мүмкін емес.</span></li>
-      <li><span>Тест аяқталғанда нәтиже мұғалімге өзі жіберіледі. Интернет үзілсе, жауаптарыңыз телефонда сақталып, байланыс қосылғанда өзі жіберіледі.</span></li>
-    </ol>
-    <p class="hint">Бастар алдында «Мазаламаңыз» режимін қосып, заряд пен интернетті тексеріңіз.</p>
-  </section>
+  $('#app').innerHTML = '<main class="wrap gate">' + mast() + `
+  <header class="gh"><h1 class="title">${esc(tp[0])}</h1><p>${tp[1] ? esc(tp[1]) + '. ' : ''}${nq} сұрақ, ${c.min} минут</p></header>
+  <div class="gcols"><section class="sec"><h2 class="h2">Төрт ереже</h2>
+    <ul class="four">
+      <li>${ICO('<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10 18.5h4"/>', 24)}<span><b>Беттен шықпаңыз</b>Басқа қолданбаға не қойындыға өтсеңіз, экранды өшірсеңіз не бөлсеңіз, бетті жаңартсаңыз, <strong>нәтиже бірден 0</strong>.</span></li>
+      <li>${ICO('<circle cx="12" cy="10" r="3.2"/><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.500 4H18a2 2 0 0 1 2 2v2.500M20 15.500V18a2 2 0 0 1-2 2h-2.500M8.500 20H6a2 2 0 0 1-2-2v-2.500M7.500 17c1-1.700 2.600-2.500 4.500-2.500s3.500.8 4.500 2.500"/>', 24)}<span><b>Камераға көрініп отырыңыз</b>Жан-жаққа қарасаңыз, сөйлессеңіз, бетіңіз көрінбесе немесе хабарландыру ашсаңыз, ескерту беріледі. <strong>3 ескертуден кейін нәтиже 0</strong>. Тест бетіне 4 секундта қайтпасаңыз да 0. Видео жазылмайды, ешқайда жіберілмейді.</span></li>
+      <li>${ICO('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 1.500M9.500 2.500h5"/>', 24)}<span><b>Бәрі бірге бастайды</b>Мұғалім белгі бергенде сұрақтар барлығында ашылады. 2 минуттан кейін кіру жабылады.</span></li>
+      <li>${ICO('<path d="M9 11.500 12 14.500 20 6.500"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>', 24)}<span><b>Тест бір рет тапсырылады</b>Интернет үзілсе, жауаптарыңыз телефонда сақталып, байланыс қосылғанда өзі жіберіледі.</span></li>
+    </ul>
+    <p class="hint">Бастар алдында «Мазаламаңыз» режимін қосып, заряд пен интернетті тексеріңіз.</p></section>
   <section class="sheet">
     <h2 class="h2">Тапсырушы</h2>
     <div class="fields one">${classField()}</div>
@@ -1194,8 +1319,7 @@ function gateView(){
     <label class="agree" for="g_ok"><input type="checkbox" id="g_ok"><span>Ережемен таныстым және келісемін</span></label>
     <div id="g_err"></div>
     <button class="btn primary big" id="g_go" disabled>Күту залына кіру</button>
-    <p class="cheerline">Сәттілік тілейміз!</p>
-  </section></main>`;
+  </section></div></main>`;
   $('#g_ok').onchange = e => { $('#g_go').disabled = !e.target.checked; };
   $('#g_go').onclick = startTest;
   wireGate();
@@ -1286,7 +1410,7 @@ function testView(keepScroll){
     <div class="timer${left < 60000 ? ' crit' : left < 5 * 60000 ? ' low' : ''}" id="tm" role="timer" aria-label="Қалған уақыт">${ICON.clock}<span class="tl">Қалды</span><span class="tv" id="tv">${fmtTime(left)}</span></div>
     ${mapBtn(answered, total)}
     <button type="button" class="btn sm tb-fin" id="n_fin2">Тестті аяқтау</button>
-  </div><div class="prog" aria-hidden="true"><i style="width:${Math.round(answered / total * 100)}%"></i></div></header>
+  </div>${progTicks(S.ans.map((a, k) => [ansFull(k), (a || []).some(x => x >= 0), fl.includes(k)]), i)}</header>
   <div class="tlay">
     <main class="tmain">
       <article class="qsheet" aria-labelledby="q_no">
@@ -1385,13 +1509,11 @@ function resultView(r){
   document.body.classList.remove('testing');
   const rows = candidateRows(r);
   rows.push(['Күйі', st === 'TIME' ? '<span class="state warn">Уақыт бітті</span>' : '<span class="state ok">Аяқталды</span>']);
-  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><div class="rhead"><p class="eyebrow">Сіздің нәтижеңіз' + (tp[1] ? ', ' + esc(tp[1]) : '') + '</p><h1 class="title">' + esc(tp[0]) + '</h1></div>' + againNote() +
-    (r.score == null ? '<div id="r_check" aria-live="polite">' + checkingHtml() + '</div>' : c.show ? scoreHero({ score: r.score, total: total, cheer: cheer(pct), fresh: S.fresh })
-            : '<div class="note">Жауаптарыңыз қабылданды. Нәтижені мұғалім хабарлайды.</div>') +
-    protocol(rows) + '</section>' + sendBlock(st, r) + rvBlock(r) + '<p class="foot"><a href="#">← Басты бет</a></p></main>';
+  $('#app').innerHTML = resultStage({ title: esc(tp[0]), meta: (tp[1] ? esc(tp[1]) + ', ' : '') + esc(S.name), score: r.score, total: total, say: esc(cheer(pct)), hide: !c.show, sticker: true, fresh: S.fresh && r.score != null }) +
+    '<main class="wrap home">' + againNote() + '<section class="sheet">' + protocol(rows) + '</section>' + sendBlock(st, r) + rvBlock(r) + '<p class="foot"><a href="#">← Басты бет</a></p></main>';
   bindShare(st, r);
   rvWire(r);
-  if (r.score != null) stkPop(pct, r.score, total);
+  if (r.score != null) S.fresh = false;
   window.scrollTo(0, 0);
 }
 function leftView(why){
@@ -1401,8 +1523,7 @@ function leftView(why){
   const rows = candidateRows(r);
   rows.push(['Күйі', '<span class="state bad">Ереже бұзылды</span>']);
   rows.push(['Себебі', esc(WHY[why] || '—')]);
-  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><p class="eyebrow">Сіздің нәтижеңіз</p><h1 class="title">' + esc(tp[0]) + '</h1>' + againNote() +
-    scoreHero({ score: 0, total: total }) +
+  $('#app').innerHTML = resultStage({ title: esc(tp[0]), meta: (tp[1] ? esc(tp[1]) + ', ' : '') + esc(S.name), score: 0, total: total, say: 'Тест ережесі бұзылды.' }) + '<main class="wrap home">' + againNote() + '<section class="sheet">' +
     (why === 'cam' ? '<div class="note bad"><b>Камера ' + CAMCFG.max + ' рет ескерту берді, сондықтан нәтиже 0.</b> Ескертулер: ' + esc(camList(r.warns)) + '. Тестті қайта тапсыруға болмайды.</div>' : '<div class="note bad"><b>Тест беті тастап кетілді, сондықтан нәтиже 0.</b> Тестті қайта тапсыруға болмайды.</div>') +
     protocol(rows) + '</section>' + sendBlock('LEFT', r) + '<p class="foot"><a href="#">← Басты бет</a></p></main>';
   bindShare('LEFT', r);
@@ -1880,16 +2001,16 @@ function ctlState(t){
 }
 function waitView(){
   S.waiting = true; if (!S.joinAt) S.joinAt = Date.now(); document.title = 'Күту залы · DAMU'; document.body.classList.remove('testing');
-  const rows = [['Тапсырушы', esc(S.name)]]; if (S.kl) rows.push(['Сынып', esc(S.kl)]); if (S.num) rows.push(['Журнал №', esc(S.num), 1]);
-  $('#app').innerHTML = '<main class="wrap">' + mast() + `<section class="sheet waitc">
-      <div class="wtop"><span class="pulse" aria-hidden="true"></span><p class="eyebrow">Күту залы</p></div>
-      <h1 class="title">Мұғалімнің белгісін күтіңіз</h1>
-      <p class="hint">Мұғалім «Бастау» батырмасын басқанда, сұрақтар барлық оқушыда бірден ашылады. Бетті жаппаңыз.</p>
-      ${protocol(rows)}
+  document.body.classList.add('waiting');
+  $('#app').innerHTML = '<div class="stage room sweep"><div class="wrap">' + mast() + `<section class="in">
+      ${dInst({ total: 50, lo: 0, hi: 0, cls: 'up', label: 'Күту' })}
+      <h1>Мұғалімнің белгісін күтіңіз</h1>
+      <p class="me"><b>${esc(S.name)}</b>${S.kl ? ', ' + esc(S.kl) : ''}${S.num ? ', №' + esc(S.num) : ''}</p>
+      <p class="hint">Сұрақтар барлық оқушыда бірден ашылады. Бетті жаппаңыз.</p>
+      <div id="wst" aria-live="polite"><div class="note">Байланыс орнатылуда…</div></div>
       <div id="camst" aria-live="polite"></div>
       <p class="hint camp">Видео жазылмайды және ешқайда жіберілмейді: бетті тану тек осы телефонның ішінде жүреді.</p>
-      <div id="wst" aria-live="polite"><div class="note">Байланыс орнатылуда…</div></div>
-    </section></main>`;
+    </section></div></div>`;
   camStart(); camPaint();
   joinWait();
 }
@@ -1906,7 +2027,7 @@ function joinWait(){
     setTimeout(() => { if (S === me && S.waiting) joinWait(); }, 3000);
   });
 }
-function usedView(same){
+function usedView(same){ calm();
   S.waiting = false; ctlStop(); camStop();
   $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><p class="eyebrow">Тестке кіру жабық</p><h1 class="title">Бұл тест тапсырылып қойған</h1>' +
     '<div class="note bad">' + (same ? 'Осы телефоннан бұл тест бұрын ашылған.' : '<b>' + esc(S.name) + '</b> (' + esc(S.kl) + ', №' + esc(S.num) + ') атынан бұл тест бұрын ашылған.') + ' Тестті бір рет қана тапсыруға болады. Қате болса, мұғалімге айтыңыз: ол қайта кіруге рұқсат бере алады.</div>' +
@@ -1950,7 +2071,7 @@ function beginTest(j){
   const c = S.cfg, vi = S.vi = j.vi;
   if (!c.pv){ const lk = LOCK.readSync(); if (lk){ S.waiting = false; ctlStop(); return resumeFromRec(lk, true); } }
   S.waiting = false;
-  S.sess = j.sess; S.total = j.total; c.bank = j.qs.map(bankRow);
+  calm(); S.sess = j.sess; S.total = j.total; c.bank = j.qs.map(bankRow);
   S.order = j.qs.map((x, i) => ({ bi: i, perm: x.o.map((_, k) => k) }));
   S.ans = S.order.map(() => []); S.cur = 0; S.t0 = Date.now(); S.endAt = j.endAt + CTL.skew; PROG.last = JSON.stringify(S.ans);
   setRec({ st: 'started', name: S.name, num: S.num, kl: S.kl || '', vi: vi, t0: S.t0, total: S.total, sess: S.sess || '', endAt: S.endAt, tok: S.tok });
@@ -1961,7 +2082,7 @@ function beginTest(j){
   testView();
   clearInterval(G.tick); G.tick = setInterval(tick, 500);
 }
-function lateView(){
+function lateView(){ calm();
   S.waiting = false; ctlStop(); camStop();
   $('#app').innerHTML = '<main class="wrap">' + mast() + `<section class="sheet">
       <p class="eyebrow">Тестке кіру жабық</p>
@@ -2093,10 +2214,11 @@ function lessonRow(id){
   return '<li><a class="rw" href="#' + id + '"><span class="par">' + esc(tp[1]) + '</span><span class="rwt">' + esc(tp[0]) + '<small>' + t.nq + ' сұрақ, ' + t.min + ' минут</small></span>' +
     '<span class="rs">' + (!r ? '' : r.st === 'left' ? '<span class="down">0</span><small> / ' + (r.total || t.total) + '</small>' : r.score == null ? '<small>Тапсырылды</small>' : r.score + '<small> / ' + r.total + '</small>') + '</span></a></li>';
 }
-function lessonHtml(){
+function lessonHtml(open){
   const kl = store.get('damu_kl', ''), all = [...new Set(CLASSES.concat(...ORDER.map(id => TESTS[id].classes || [])))];
   const pick = '<fieldset class="kls" id="h_kl"><legend>' + (kl ? 'Сыныбыңыз' : 'Алдымен сыныбыңызды таңдаңыз') + '</legend>' + all.map(c => '<label><input type="radio" name="kl" value="' + esc(c) + '"' + (c === kl ? ' checked' : '') + '>' + esc(c) + '</label>').join('') + '</fieldset>';
   if (!kl) return pick;
+  const top = open ? pick : '<p class="klsel"><span>Сыныбыңыз: <b>' + esc(kl) + '</b></span><button type="button" class="linkbtn" id="h_ch">Сыныпты ауыстыру</button></p>';
   const mine = ORDER.filter(id => (TESTS[id].classes || []).includes(kl)).reverse(), any = ORDER.filter(id => !TESTS[id].classes), list = mine.concat(any);
   const live = list.find(id => NOW.run[id] > Date.now() && !lockFor(id)), main = live || mine.find(id => !lockFor(id));
   let go = '';
@@ -2106,16 +2228,18 @@ function lessonHtml(){
   else if (mine.length) go = '<p class="hint">' + esc(kl) + ' сыныбының барлық тестін тапсырып болдыңыз.</p>';
   else go = '<p class="hint">' + esc(kl) + ' сыныбына арналған тест әзірге жоқ.</p>';
   const rest = list.filter(id => id !== main);
-  return pick + go + (rest.length ? '<ul class="rows">' + rest.map(lessonRow).join('') + '</ul>' : '');
+  return top + go + (rest.length ? '<ul class="rows">' + rest.map(lessonRow).join('') + '</ul>' : '');
 }
 function homeView(){
   S = null; document.title = 'DAMU: физикадан онлайн тест'; document.body.classList.remove('testing');
-  $('#app').innerHTML = '<main class="wrap home">' + mast() + `
-    <section class="hh">
-      <h1>Физикадан онлайн тест</h1>
-      <p class="eq" aria-label="Дельта: соңғы білім минус бастапқы білім"><i>Δ</i> = білім<sub>2</sub> − білім<sub>1</sub></p>
-      <p class="say">Әр тест сіздің өзгерісіңізді өлшейді: неше балл қосылғанын және қай бөлімді қайталау керегін көресіз.</p>
-    </section>
+  const dn = ACC.ses ? ubtDone() : [], L = dn.length, mine = L > 1;
+  $('#app').innerHTML = '<div class="stage"><div class="wrap home">' + mast() + `
+    <section class="hero2">
+      <div class="tx"><h1>Физикадан онлайн тест</h1>
+        <p class="eq big" aria-label="Дельта: екінші білім минус бірінші білім"><i>Δ</i> = білім<sub>2</sub> − білім<sub>1</sub></p>
+        <p class="say">Әр тест өзгерісіңізді өлшейді: неше балл қосылды және қай бөлімді қайталау керек.</p></div>
+      <div class="fig fresh" ${mine ? '' : 'id="demo"'}>${mine ? dInst({ total: 50, lo: Math.min(dn[L - 1].r.score, dn[L - 2].r.score), hi: Math.max(dn[L - 1].r.score, dn[L - 2].r.score), cls: dn[L - 1].r.score < dn[L - 2].r.score ? 'down' : 'up', n: dn[L - 1].r.score, label: 'ҰБТ бойынша соңғы балыңыз ' + dn[L - 1].r.score }) + deltaEq(dn[L - 1].r.score, dn[L - 2].r.score) : demoHtml()}</div>
+    </section></div></div><main class="wrap home">
     <div class="cols">
       <section class="sec" aria-labelledby="h_l"><h2 class="h2" id="h_l">Сабақ тесті</h2><div class="sec" id="h_less">${lessonHtml()}</div></section>
       <section class="sec" aria-labelledby="h_u"><h2 class="h2" id="h_u">ҰБТ-ға дайындық</h2>${ubtHomeCard()}</section>
@@ -2123,8 +2247,9 @@ function homeView(){
     <div class="who-t">${teacherLine()}</div>
     <p class="foot"><a href="#kamera">Камераны тексеру</a> · <a href="#mugalim">Мұғалім беті</a></p>
   </main>`;
-  $('#h_less').onchange = e => { if (e.target.name !== 'kl') return; store.set('damu_kl', e.target.value); $('#h_less').innerHTML = lessonHtml(); const c = $('#h_kl :checked'); if (c) c.focus({ preventScroll: true }); };
-  nowRunning();
+  $('#h_less').onchange = e => { if (e.target.name !== 'kl') return; store.set('damu_kl', e.target.value); $('#h_less').innerHTML = lessonHtml(); const c = $('#h_ch'); if (c) c.focus({ preventScroll: true }); };
+  $('#h_less').addEventListener('click', e => { if (e.target.closest('#h_ch')){ $('#h_less').innerHTML = lessonHtml(true); const c = $('#h_kl :checked'); if (c) c.focus({ preventScroll: true }); } });
+  demoWire(); nowRunning();
   window.scrollTo(0, 0);
 }
 /* ---------- teacher monitor ---------- */
@@ -2173,64 +2298,53 @@ function monitorView(){
   if (!sget('damu_ttok')){ pinView(TL.setup); if (!TL.done) loadTests().then(() => { if (TL.setup && (location.hash || '').slice(1) === 'mugalim' && $('#pinf') && !$('#p_code')) pinView(true); }); return; }
   document.title = 'Мұғалім беті · DAMU';
   const base = baseUrl();
-  $('#app').innerHTML = '<main class="wrap wide">' + mast() + `
-    <section class="sheet">
-      <div class="mhead"><div><p class="eyebrow">Мұғалім беті</p><h1 class="title">Тест барысы</h1></div><span class="live" id="conn"><i></i><span>Қосылуда…</span></span></div>
-    
+  const TABS = [['les', 'Сабақ'], ['res', 'Нәтижелер'], ['kls', 'Сыныптар'], ['bank', 'Тесттер']], cur = TABS.some(x => x[0] === sget('damu_ttab')) ? sget('damu_ttab') : 'les';
+  $('#app').innerHTML = '<main class="wrap tch">' + `<header class="mast"><a class="brand" href="#">${DMARK}DAMU</a><span class="live" id="conn"><i></i><span>Қосылуда…</span></span><button type="button" class="btn sm" id="t_out">Шығу</button></header>
+    <div class="tabs" role="tablist" aria-label="Мұғалім беті">${TABS.map(x => '<button type="button" role="tab" id="tb_' + x[0] + '" data-tab="' + x[0] + '" aria-controls="tp_' + x[0] + '" aria-selected="' + (x[0] === cur) + '" tabindex="' + (x[0] === cur ? 0 : -1) + '">' + x[1] + '</button>').join('')}</div>
+    <section class="tpane" role="tabpanel" id="tp_les" aria-labelledby="tb_les" ${cur === 'les' ? '' : 'hidden'}>
+      <div class="tset"><div class="sec" id="l_kl"></div><div class="sec" id="l_t"></div></div>
+      <div class="stage lp" id="ctlbox"></div>
+      <div class="sec"><div class="bd-h"><h2 class="h2" id="bd_t">Сынып тақтасы</h2><p class="bd-s" id="bd_s"></p></div><ul class="board" id="board"></ul><p class="hint" id="bd_n"></p></div>
     </section>
-    <section class="sheet">
-      <h2 class="h2">Сынып кодтары</h2>
-      <div class="codes" id="codes"></div>
-      <p class="hint">Сабақ басында сынып кодын тақтаға жазыңыз. Оқушы кодты жазғанда ғана сыныптың тізімі ашылады. Кодтар сайтта жоқ, тек осы құрылғыда сақталады.</p>
-    </section>
-    <section class="sheet">
-      <h2 class="h2">Сабақты басқару</h2>
-      <div class="ctlbox" id="ctlbox"></div>
-      <p class="hint">Оқушылар тестке кіріп, күту залында отырады. «Бастау» басылғанда тест барлығында бірден ашылады, ${Math.round(SYNC.grace / 60000)} минуттан кейін кіру жабылады. Уақыт біткенде немесе «Тоқтату» басылғанда барлық жұмыс өздігінен тапсырылады.</p>
-    </section>
-    <section class="sheet">
-      <div class="chips" id="flt">
-        <button data-f="all" aria-pressed="true">Барлық тест</button>${ORDER.map(id => '<button data-f="' + id + '" aria-pressed="false">' + esc(TESTS[id].short) + '</button>').join('')}${UBT_ORDER.map(id => '<button data-f="' + id + '" aria-pressed="false">' + esc(UBT[id].short) + '</button>').join('')}
+    <section class="tpane" role="tabpanel" id="tp_res" aria-labelledby="tb_res" ${cur === 'res' ? '' : 'hidden'}>
+      <div class="fsel">
+        <div class="field"><label class="lbl" for="flt">Тест</label><select class="tsel" id="flt"><option value="all">Барлық тест</option>${ORDER.map(id => '<option value="' + id + '">' + esc(TESTS[id].short) + '</option>').join('')}${UBT_ORDER.map(id => '<option value="' + id + '">' + esc(UBT[id].short) + '</option>').join('')}</select></div>
+        <div class="field"><label class="lbl" for="klf">Сынып</label><select class="tsel" id="klf"><option value="all">Барлық сынып</option>${CLASSES.map(c => '<option>' + c + '</option>').join('')}</select></div>
+        <div class="field"><label class="lbl" for="day">Кезең</label><select class="tsel" id="day"><option value="today">Бүгін</option><option value="all">Барлық уақыт</option></select></div>
       </div>
-      <div class="chips" id="klf"><button data-k="all" aria-pressed="true">Барлық сынып</button>${CLASSES.map(c => '<button data-k="' + c + '" aria-pressed="false">' + c + '</button>').join('')}</div>
-      <div class="chips" id="day"><button data-d="today" aria-pressed="true">Бүгін</button><button data-d="all" aria-pressed="false">Барлығы</button></div>
-      <div class="mstats">
-        <div class="stat" style="--c:var(--c5);--cs:var(--c5s)"><b data-o="m_wait">0</b><span>күту залында</span></div>
-        <div class="stat" style="--c:var(--c1);--cs:var(--c1s)"><b data-o="m_in">0</b><span>қазір тестте</span></div>
-        <div class="stat" style="--c:var(--c2);--cs:var(--c2s)"><b data-o="m_done">0</b><span>аяқтады</span></div>
-        <div class="stat" style="--c:var(--c4);--cs:var(--c4s)"><b data-o="m_left">0</b><span>беттен шықты</span></div>
-        <div class="stat" style="--c:var(--c6);--cs:var(--c6s)"><b data-o="m_avg">—</b><span>орташа балл</span></div>
-      </div>
-    </section>
-    <section class="sheet">
-      <div class="mhead"><h2 class="h2">Оқушылар</h2><div class="row tight"><button class="btn sm" id="m_copy">Excel-ге көшіру</button><button class="btn sm" id="m_clear">Тарихты тазалау</button></div></div>
+      <p class="sum"><span><b data-o="m_done">0</b>аяқтады</span><span><b data-o="m_avg">—</b>орташа</span><span><b data-o="m_in">0</b>қазір тестте</span><span><b data-o="m_left">0</b>нәтижесі 0</span></p>
+      <div class="row tight"><button class="btn sm" id="m_copy">Excel-ге көшіру</button><button class="btn sm" id="m_clear">Тізімді тазалау</button></div>
       <div id="missing"></div>
       <div class="plist" id="plist"></div>
+      <section class="sheet" id="ubtstat" hidden></section>
     </section>
-    <section class="sheet" id="ubtstat" hidden></section>
-    <section class="sheet">
-      <h2 class="h2">Сынып тізімдері</h2>
-      <p class="hint">Тізім тек осы құрылғыда сақталады, сайтқа жарияланбайды. Әр жолға бір оқушының аты-жөнін жазыңыз, оны BilimClass-тан көшіріп қоюға болады. Бірнеше сыныпты бірден енгізу үшін әр тізімнің алдына жеке жолға сынып атын жазыңыз, мысалы «8 В». Сынып таңдалғанда мұғалім беті әлі кірмеген оқушыларды көрсетеді.</p>
-      <div class="field"><label class="lbl" for="r_kl">Сынып</label><select id="r_kl">${CLASSES.map(c => '<option>' + c + '</option>').join('')}</select></div>
-      <div class="field"><label class="lbl" for="r_txt">Оқушылар</label><textarea id="r_txt" rows="8" placeholder="Әлиев Асқар&#10;Бекова Айгерім&#10;…"></textarea></div>
-      <div class="row tight"><button class="btn primary sm" id="r_save">Тізімді сақтау</button><span class="hint" id="r_info"></span></div>
+    <section class="tpane" role="tabpanel" id="tp_kls" aria-labelledby="tb_kls" ${cur === 'kls' ? '' : 'hidden'}>
+      <div class="sec"><h2 class="h2">Сынып кодтары</h2><div class="codes" id="codes"></div>
+      <p class="hint">Сабақ басында кодты тақтаға жазыңыз. Оқушы кодты жазғанда ғана сыныптың тізімі ашылады. Кодтар тек осы құрылғыда сақталады.</p></div>
+      <div class="sec"><h2 class="h2">Сынып тізімі</h2>
+      <p class="hint">Әр жолға бір оқушының аты-жөнін жазыңыз, BilimClass-тан көшіріп қоюға болады. Бірнеше сыныпты бірден енгізу үшін әр тізімнің алдына жеке жолға сынып атын жазыңыз, мысалы «8 В». Тізім тек осы құрылғыда сақталады.</p>
+      <div class="field"><label class="lbl" for="r_kl">Сынып</label><select class="tsel" id="r_kl">${CLASSES.map(c => '<option>' + c + '</option>').join('')}</select></div>
+      <div class="field"><label class="lbl" for="r_txt">Оқушылар</label><textarea id="r_txt" rows="10" placeholder="Әлиев Асқар&#10;Бекова Айгерім&#10;…"></textarea></div>
+      <div class="row tight"><button class="btn primary sm" id="r_save">Тізімді сақтау</button><span class="hint" id="r_info"></span></div></div>
     </section>
-    <section class="sheet">
-      <h2 class="h2">Оқушыларға сілтеме</h2>
-      ${ORDER.concat(['ubt', 'kamera']).map(id => { const nm = id === 'kamera' ? 'Камераны тексеру' : id === 'ubt' ? 'ҰБТ бөлімі (тыйымсыз)' : TESTS[id].short; return '<div class="linkrow"><span class="lk">' + esc(nm) + '</span><code>' + esc(base + '#' + id) + '</code><button class="btn sm" data-copy="' + esc(base + '#' + id) + '">Көшіру</button></div>'; }).join('')}
-      </section>
-    <section class="sheet" id="bankbox">
-      <h2 class="h2">Тест қоры</h2>
-      <p class="hint">Сұрақтар, дұрыс жауаптар мен шығарылу жолдары тек серверде сақталады. Жаңа тест қосу үшін оның файлын (.json) жүктеңіз: тест басты бетте өзі пайда болады.</p>
+    <section class="tpane" role="tabpanel" id="tp_bank" aria-labelledby="tb_bank" ${cur === 'bank' ? '' : 'hidden'}>
+      <div class="sec" id="bankbox"><h2 class="h2">Тест қоры</h2>
+      <p class="hint">Сұрақтар мен дұрыс жауаптар тек серверде сақталады. Жаңа тест қосу үшін оның файлын (.json) жүктеңіз: тест басты бетте өзі пайда болады.</p>
       <div id="banklist"><div class="empty small">Жүктелуде…</div></div>
       <input type="file" id="b_file" accept=".json,application/json" hidden>
       <div class="row tight"><button class="btn primary sm" id="b_up">Файлдан жүктеу</button><button class="btn sm" id="b_ex">Қордың көшірмесін алу</button></div>
-      <div id="b_msg" aria-live="polite"></div>
-    </section>
-    <p class="foot">Нәтижелер серверде сақталады, кез келген құрылғыдан кіріп көре аласыз. <a href="#" id="t_out">Шығу</a></p></main>`;
-  $$('#flt button').forEach(b => b.onclick = () => { MON.filter = b.dataset.f; $$('#flt button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderMon(); });
-  $$('#day button').forEach(b => b.onclick = () => { MON.day = b.dataset.d; $$('#day button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderMon(); });
-  $$('#klf button').forEach(b => b.onclick = () => { MON.kl = b.dataset.k; $$('#klf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (MON.kl !== 'all'){ $('#r_kl').value = MON.kl; showRoster(); } renderMon(); });
+      <div id="b_msg" aria-live="polite"></div></div>
+      <div class="sec"><h2 class="h2">Оқушыларға сілтеме</h2>
+      ${ORDER.concat(['ubt', 'kamera']).map(id => { const nm = id === 'kamera' ? 'Камераны тексеру' : id === 'ubt' ? 'ҰБТ бөлімі' : TESTS[id].short; return '<div class="linkrow"><span class="lk">' + esc(nm) + '</span><code>' + esc(base + '#' + id) + '</code><button class="btn sm" data-copy="' + esc(base + '#' + id) + '">Көшіру</button></div>'; }).join('')}</div>
+    </section></main>`;
+  const tab = id => { sset('damu_ttab', id); $$('.tabs [data-tab]').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#tp_' + b.dataset.tab).hidden = !on; }); };
+  $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
+  $('.tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = $$('.tabs [data-tab]'), k = (l.indexOf(document.activeElement) + d + l.length) % l.length; tab(l[k].dataset.tab); l[k].focus(); };
+  $('#flt').value = MON.filter; $('#klf').value = MON.kl; $('#day').value = MON.day;
+  $('#flt').onchange = e => { MON.filter = e.target.value; renderMon(); };
+  $('#day').onchange = e => { MON.day = e.target.value; renderMon(); };
+  $('#klf').onchange = e => { MON.kl = e.target.value; if (MON.kl !== 'all'){ $('#r_kl').value = MON.kl; showRoster(); } renderMon(); };
+  lesWire();
   const showRoster = () => { const r = rosters()[$('#r_kl').value] || []; $('#r_txt').value = r.join('\n'); $('#r_info').textContent = r.length ? r.length + ' оқушы сақталған' : 'Тізім әлі жоқ'; };
   $('#r_kl').onchange = showRoster; showRoster();
   $('#r_save').onclick = () => {
@@ -2248,8 +2362,8 @@ function monitorView(){
   $('#m_copy').onclick = () => copyText(monTSV(), 'Кесте көшірілді. Excel-ге қойыңыз.');
   $('#m_clear').title = 'Нәтижелер серверде қалады, тек осы құрылғыдағы тізім тазарады'; $('#m_clear').onclick = () => {
     const b = $('#m_clear');
-    if (!MON.clearArm){ MON.clearArm = true; b.textContent = 'Растау: тазалау'; setTimeout(() => { MON.clearArm = false; if (b.isConnected) b.textContent = 'Тарихты тазалау'; }, 4000); return; }
-    MON.clearArm = false; MON.cleared = Date.now(); store.set('damu_mon_cleared', MON.cleared); MON.ev.clear(); saveMon(); renderMon(); b.textContent = 'Тарихты тазалау';
+    if (!MON.clearArm){ MON.clearArm = true; b.textContent = 'Растау: тазалау'; setTimeout(() => { MON.clearArm = false; if (b.isConnected) b.textContent = 'Тізімді тазалау'; }, 4000); return; }
+    MON.clearArm = false; MON.cleared = Date.now(); store.set('damu_mon_cleared', MON.cleared); MON.ev.clear(); saveMon(); renderMon(); b.textContent = 'Тізімді тазалау';
   };
   $('#ctlbox').onclick = e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2267,7 +2381,7 @@ function monitorView(){
     const x = JSON.parse(b.dataset.reset); b.disabled = true;
     tcall('/reset', x).then(j => { b.dataset.arm = ''; toast(j.ok ? x.name + ' қайта кіре алады' : 'Орындалмады. Қайталап көріңіз.'); renderMon(); });
   };
-  $('#t_out').onclick = e => { e.preventDefault(); tcall('/logout').then(() => { sset('damu_ttok', ''); stopMon(); location.hash = ''; }); };
+  $('#t_out').onclick = () => { tcall('/logout').then(() => { sset('damu_ttok', ''); stopMon(); location.hash = ''; }); };
   bankWire();
   loadMon(); connectLive(); renderCodes(); renderMon();
   clearInterval(MON.timer); MON.timer = setInterval(renderMon, 1000);
@@ -2348,7 +2462,7 @@ function monRows(opt){
     const d = x.d, t = x.time * 1000;
     if (!opt.all && MON.filter !== 'all' && d.t !== MON.filter) return;
     if (!opt.all && MON.kl !== 'all' && (d.kl || '') !== MON.kl) return;
-    if (MON.day === 'today' && t < d0.getTime()) return;
+    if ((opt.today || MON.day === 'today') && t < d0.getTime()) return;
     const key = d.t + '|' + (d.kl || '') + '|' + clean(d.name).toLowerCase() + '|' + (d.num || '');
     if (d.ev === 'RESET'){ map.delete(key); return; }
     let s = map.get(key);
@@ -2387,32 +2501,96 @@ function publishCtl(t, cmd){
     if (MON.conn !== 'on') pullEvents(); else setTimeout(renderMon, 200);
   });
 }
+/* ---------- the lesson: class, test, start, and the board of the class ---------- */
+const LES = { kl: '', t: '', open: '' };
+function lesTests(kl){ return ORDER.filter(id => !TESTS[id].classes || TESTS[id].classes.includes(kl)).sort((a, b) => !!TESTS[b].classes - !!TESTS[a].classes || ORDER.indexOf(b) - ORDER.indexOf(a)); }
+function lesPick(){
+  const run = ORDER.find(t => ctlState(t).mode === 'run'); if (!LES.kl) LES.kl = store.get('damu_tkl', '') || '';
+  if (run && !LES.t){ LES.t = run; if (TESTS[run].classes && !TESTS[run].classes.includes(LES.kl)) LES.kl = TESTS[run].classes[0]; }
+  if (LES.kl && (!LES.t || !lesTests(LES.kl).includes(LES.t))) LES.t = lesTests(LES.kl)[0] || '';
+}
+function lesSetHtml(){
+  const kl = LES.kl, code = (store.get('damu_codes', {}) || {})[kl], ts = kl ? lesTests(kl) : [];
+  $('#l_kl').innerHTML = '<fieldset class="kls"><legend>Сынып</legend>' + CLASSES.map(c => '<label><input type="radio" name="tkl" value="' + c + '"' + (c === kl ? ' checked' : '') + '>' + c + '</label>').join('') + '</fieldset>';
+  $('#l_t').innerHTML = !kl ? '<p class="hint">Сыныпты таңдаңыз: оның тесттері мен оқушылары осы жерде шығады.</p>' :
+    '<div class="field"><label class="lbl" for="l_sel">Тест</label><select class="tsel" id="l_sel">' + ts.map(id => '<option value="' + id + '"' + (id === LES.t ? ' selected' : '') + '>' + esc(splitTitle(TESTS[id].title).reverse().filter(Boolean).join('  ')) + '</option>').join('') + '</select></div>' +
+    '<div class="code2"><span>Тақтаға жазатын код</span>' + (code ? '<b>' + esc(code) + '</b>' : '<span>бұл құрылғыда жоқ</span>') + '</div>';
+}
+function lesWire(){
+  LES.t = ''; lesPick(); lesSetHtml();
+  $('#l_kl').onchange = e => { LES.kl = e.target.value; store.set('damu_tkl', LES.kl); LES.t = ''; lesPick(); lesSetHtml(); const c = $('#l_kl :checked'); if (c) c.focus(); renderMon(); };
+  $('#l_t').onchange = e => { if (e.target.id === 'l_sel'){ LES.t = e.target.value; renderMon(); } };
+  $('#board').onclick = e => { const b = e.target.closest('[data-st]'); if (b) lesStudent(+b.dataset.st); };
+}
 function renderCtl(rows){
   const box = $('#ctlbox'); if (!box) return;
-  const html = ORDER.map(t => {
-    const cs = ctlState(t), w = rows.filter(r => r.t === t && r.cls === 'wait').length, inT = rows.filter(r => r.t === t && r.cls === 'run').length;
+  if (!LES.t){ lesPick(); if (LES.t) lesSetHtml(); }
+  const t = LES.t, other = ORDER.filter(x => x !== t && ctlState(x).mode === 'run');
+  let html;
+  if (!t) html = '<div><p class="lt">Тест таңдалмаған</p><p class="ls">Алдымен сыныпты таңдаңыз.</p></div>';
+  else {
+    const cs = ctlState(t), T = TESTS[t], of = (rosters()[LES.kl] || []).length, mine = rows.filter(x => x.t === t), w = mine.filter(x => x.cls === 'wait').length, inT = mine.filter(x => x.cls === 'run').length;
     if (cs.mode === 'run'){
-      const left = cs.end - Date.now(), entry = cs.start + SYNC.grace - Date.now();
-      return '<div class="ctlrow run"><div class="cinfo"><span class="cname">' + esc(TESTS[t].short) + '</span>' +
-        '<span class="cst">Жүріп жатыр · қалды <b>' + mmss(left) + '</b> · тестте ' + inT + ' оқушы · ' + (entry > 0 ? 'кіру жабылады <b>' + mmss(entry) + '</b>' : 'кіру жабық') + '</span></div>' +
-        '<button class="btn danger sm" data-act="stop" data-t="' + t + '">Тоқтату</button></div>';
-    }
-    return '<div class="ctlrow"><div class="cinfo"><span class="cname">' + esc(TESTS[t].short) + '</span>' +
-      '<span class="cst">Күту залында <b>' + w + '</b> оқушы' + (cs.ended || (cs.last && cs.last.d.cmd === 'stop') ? ' · алдыңғы тест аяқталды' : '') + '</span></div>' +
-      '<button class="btn primary sm" data-act="start" data-t="' + t + '">Бастау</button></div>';
-  }).join('');
+      const left = cs.end - Date.now(), entry = cs.start + SYNC.grace - Date.now(), on = Math.ceil(left / (cs.end - cs.start) * 60);
+      html = '<div><p class="lt">' + esc(T.short) + ' жүріп жатыр</p><p class="ls"><b>' + inT + '</b> оқушы тестте. ' + (entry > 0 ? 'Кіру <b>' + mmss(entry) + '</b> соң жабылады.' : 'Кіру жабық.') + '</p></div>' +
+        '<p class="big2" role="timer" aria-label="Қалған уақыт">' + mmss(left) + '</p><button class="btn stop" data-act="stop" data-t="' + t + '">Тоқтату</button>' +
+        '<div class="tline2" aria-hidden="true">' + Array.from({ length: 60 }, (_, k) => '<i' + (k < on ? ' class="on"' : '') + '></i>').join('') + '</div>';
+    } else html = '<div><p class="lt">' + esc(T.short) + ', ' + T.min + ' минут</p><p class="ls">' + (cs.ended || (cs.last && cs.last.d.cmd === 'stop') ? 'Алдыңғы тест аяқталды. ' : '') + '«Бастау» басылғанда сұрақтар күту залындағылардың бәрінде бірден ашылады.</p></div>' +
+        '<p class="big2">' + w + '<small>' + (of ? of + ' оқушыдан күтіп тұр' : 'оқушы күтіп тұр') + '</small></p><button class="btn" data-act="start" data-t="' + t + '">Бастау</button>';
+    if (other.length) html += '<p class="ls" style="grid-column:1/-1">Қатар жүріп жатыр: <b>' + other.map(x => esc(TESTS[x].short)).join(', ') + '</b></p>';
+  }
   // keep a half-confirmed «Тоқтату» button intact while it waits for the second tap
-  if (!box.querySelector('[data-arm="1"]') && box.innerHTML !== html) box.innerHTML = html;
+  if (!box.querySelector('[data-arm="1"]') && box.dataset.h !== html){ const f = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.act : ''; box.dataset.h = html; box.innerHTML = html; if (f){ const b = box.querySelector('[data-act]'); if (b) b.focus(); } }
+  renderBoard(rows);
+}
+/* one cell per student: the class list in journal order, then those who are not on it */
+function lesCells(rows){
+  const list = rosters()[LES.kl] || [], mine = rows.filter(x => x.t === LES.t && (x.kl || '') === LES.kl), used = new Set();
+  const cells = list.map((n, i) => { const x = mine.find(y => !used.has(y) && sameStudent(n, y.name)); if (x) used.add(x); return { n: n, no: i + 1, x: x || null }; });
+  mine.filter(x => !used.has(x)).sort((a, b) => (+a.num || 99) - (+b.num || 99)).forEach(x => cells.push({ n: x.name, no: x.num, x: x }));
+  return cells;
+}
+function renderBoard(rows){
+  const bd = $('#board'); if (!bd) return;
+  if (!LES.t || !LES.kl){ bd.innerHTML = ''; bd.dataset.h = ''; $('#bd_s').textContent = ''; $('#bd_n').textContent = ''; $('#bd_t').textContent = 'Сынып тақтасы'; return; }
+  const cells = LES.cells = lesCells(rows), nq = TESTS[LES.t].nq, cnt = { wait: 0, run: 0, fin: 0, out: 0, none: 0 };
+  const html = cells.map((c, i) => {
+    const x = c.x; let k = 'none', st = 'Кірмеген', v = '', tk = '', w = '';
+    if (x){
+      const p = MON.prog.get(x.key), ticks = (n, on) => '<span class="tkk" aria-hidden="true">' + Array.from({ length: n }, (_, q) => '<i' + (q < on ? ' class="on"' : '') + '></i>').join('') + '</span>';
+      if (x.cls === 'wait'){ k = 'wait'; st = 'Күтіп тұр'; }
+      else if (x.cls === 'run'){ k = 'run'; st = 'Жауап берді'; v = (p ? p.n : 0) + ' / ' + nq; tk = ticks(nq, p ? p.n : 0); }
+      else if (x.rank === 2){ k = 'fin'; st = x.fin && x.fin.ev === 'TIME' ? 'Уақыт бітті' : 'Аяқтады'; v = x.score + ' / ' + x.total; tk = ticks(x.total, x.score); }
+      else { k = 'out'; st = x.st; v = '0'; }
+      if (x.warn && k !== 'fin' && k !== 'out') w = '<span class="bw">Ескерту: ' + x.warn + ' / ' + CAMCFG.max + '</span>';
+      else if ((k === 'wait' || k === 'run') && /^(denied|nocam|noai|noface)$/.test(x.cam || '')) w = '<span class="bw">' + { denied: 'Камераға рұқсат жоқ', nocam: 'Камера ашылмады', noai: 'Камера бақылаусыз', noface: 'Беті көрінбейді' }[x.cam] + '</span>';
+    }
+    cnt[k]++;
+    return '<li class="' + k + '"><button type="button" data-st="' + i + '"><span class="bn">' + (c.no ? '<small>' + esc(c.no) + '</small>' : '') + esc(c.n) + '</span>' + w + '<span class="bs"><span>' + st + '</span>' + (v ? '<b>' + v + '</b>' : '') + '</span>' + tk + '</button></li>';
+  }).join('');
+  if (bd.dataset.h !== html){ const f = document.activeElement && bd.contains(document.activeElement) ? document.activeElement.dataset.st : null; bd.dataset.h = html; bd.innerHTML = html; if (f != null){ const b = bd.querySelector('[data-st="' + f + '"]'); if (b) b.focus({ preventScroll: true }); } }
+  $('#bd_t').textContent = LES.kl + ' сыныбы';
+  const part = (n, l, c) => n ? '<span' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b> ' + l + '</span>' : '', sm = part(cnt.wait, 'күтіп тұр') + part(cnt.run, 'тестте') + part(cnt.fin, 'аяқтады') + part(cnt.out, 'нәтижесі 0', 'x') + part(cnt.none, 'кірмеген');
+  if ($('#bd_s').innerHTML !== sm) $('#bd_s').innerHTML = sm;
+  $('#bd_n').textContent = cells.length ? (rosters()[LES.kl] || []).length ? '' : 'Сынып тізімі бұл құрылғыда жоқ, сондықтан тек кірген оқушылар көрінеді. Тізімді «Сыныптар» бөлімінен қосыңыз.' : 'Әзірге ешкім кірген жоқ. Оқушы күту залына кірген сәтте осы жерде шығады.';
+}
+/* one student: what happened, and the right to take the test again */
+function lesStudent(i){
+  const c = (LES.cells || [])[i]; if (!c) return; const x = c.x;
+  const rows = [['Күйі', x ? esc(x.st) : 'Кірмеген']];
+  if (x){ if (x.score != null && x.cls !== 'wait') rows.push(['Балл', x.score + ' / ' + x.total]); rows.push(['Нұсқа', x.vn + '-нұсқа']); if (x.start) rows.push(['Кірген уақыты', hhmm(x.start)]); if (x.fin && x.fin.secs) rows.push(['Жұмсаған уақыты', dur(x.fin.secs)]);
+    if (x.why) rows.push(['Себебі', esc((WHY[x.why] || x.why).replace('өттіңіз', 'өтті'))]); if (x.warn) rows.push(['Камера ескертуі', x.warn + ' / ' + CAMCFG.max + (x.wk ? ', ' + esc(CAMKIND[x.wk] || '') : '')]); if (x.devs && x.devs.size > 1) rows.push(['Құрылғы', 'Бірнеше құрылғыдан ашқан']); if (x.fin && x.fin.lag) rows.push(['Кешігуі', x.fin.lag + ' минут']); }
+  showDlg('', '<div class="dlg dlgb" role="dialog" aria-modal="true" aria-labelledby="sd_t"><h3 id="sd_t">' + esc(c.n) + '</h3>' + protocol(rows) + (x && x.srv && x.cls !== 'wait' ? '<p class="hint">Рұқсат берсеңіз, қазіргі нәтижесі өшіп, оқушы тестке қайта кіре алады.</p><button type="button" class="btn" id="s_rs">Қайта тапсыруға рұқсат</button>' : '') + '<button type="button" class="btn primary" id="m_no">Жабу</button></div>', 'm_no');
+  const b = $('#s_rs'); if (b) b.onclick = () => { b.disabled = true; tcall('/reset', { t: x.t, kl: x.kl, name: x.name }).then(j => { const m = $('.modal'); if (m) m.remove(); toast(j.ok ? x.name + ' қайта кіре алады' : 'Орындалмады. Қайталап көріңіз.'); renderMon(); }); };
 }
 function hhmm(ms){ const d = new Date(ms), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); }
 function renderMon(){
   const list = $('#plist'); if (!list) return;
   const rows = monRows();
-  renderCtl(monRows({ all: true }));
+  renderCtl(monRows({ all: true, today: true }));
   renderMissing(rows);
   ubtMonStats(rows);
   const inT = rows.filter(r => r.cls === 'run').length, fin = rows.filter(r => r.rank === 2), left = rows.filter(r => r.rank >= 3).length;
-  out('m_wait', String(rows.filter(r => r.cls === 'wait').length));
   const avg = fin.length ? Math.round(fin.reduce((a, r) => a + (r.total ? r.score / r.total * 100 : 0), 0) / fin.length) + '%' : '—';
   out('m_in', String(inT)); out('m_done', String(fin.length)); out('m_left', String(left)); out('m_avg', avg);
   if (!rows.length){ list.innerHTML = '<div class="empty">Әзірге ешкім кірген жоқ. Оқушы күту залына кірген сәтте ол осы жерде пайда болады.</div>'; return; }
@@ -2428,7 +2606,7 @@ function renderMon(){
       (r.warn ? '<span class="flag camw">⚠ Камера ескертуі: ' + r.warn + ' / ' + CAMCFG.max + (r.wk && r.rank !== 3 ? ' · соңғысы: ' + esc(CAMKIND[r.wk] || '') : '') + '</span>' : '') +
       (r.cls === 'wait' || r.cls === 'run' ? camFlag(r.cam) : '') + (r.fin && r.fin.lag ? '<span class="flag">Жұмыс ' + r.fin.lag + ' минут кеш келді</span>' : '') +
       (r.cls === 'run' && MON.prog.has(r.key) ? '<span class="sub">Жауап берді: ' + MON.prog.get(r.key).n + ' / ' + MON.prog.get(r.key).of + '</span>' : '') +
-      (TESTS[r.t] && r.srv && r.rank >= 1 ? '<button type="button" class="lnk" data-reset="' + esc(JSON.stringify({ t: r.t, kl: r.kl, name: r.name })) + '">Қайта тапсыруға рұқсат</button>' : '') + '</div>' +
+      (TESTS[r.t] && r.srv && r.rank >= 2 ? '<button type="button" class="lnk" data-reset="' + esc(JSON.stringify({ t: r.t, kl: r.kl, name: r.name })) + '">Қайта тапсыруға рұқсат</button>' : '') + '</div>' +
       '<div class="rt"><span class="state ' + (r.cls === 'run' ? 'run' : r.cls) + '">' + r.st + '</span>' + right + '</div></div>';
   }).join('');
 }
@@ -2463,7 +2641,7 @@ function route(){
   if (G.on) return;                       // a running test is never navigated away from here
   camStop();
   const h = (location.hash || '').slice(1);
-  stopMon();
+  calm(); stopMon();
   ubtStop();
   NAV.open = false; document.body.classList.remove('nav-open'); zClose();
   if (h === 'ubt') return ubtHomeView();
@@ -3211,7 +3389,7 @@ function ubtHomeCard(){
     '<a class="btn big" href="#ubt">ҰБТ бөліміне өту</a>';
   const done = ubtDone(), L = done.length, fx = ubtFixes()[0], run = UBT_ORDER.find(id => { const x = ubtRec(id); return x && x.st === 'started'; }), fresh = UBT_ORDER.find(id => !ubtRec(id));
   const row = (h, t, d, v) => '<li><a class="rw two" href="' + h + '"><span class="rwt">' + t + '<small>' + d + '</small></span><span class="rs">' + (v || '') + '</span></a></li>';
-  return (L ? '<div>' + deltaEq(done[L - 1].r.score, L > 1 ? done[L - 2].r.score : null) + '<p class="hint">' + (L > 1 ? 'Соңғы екі тесттің айырмасы' : 'Бастапқы нүктеңіз: ' + done[0].r.score + ' балл') + '</p></div>' : '<p class="hint">Әлі тест тапсырмадыңыз. Алғашқы тест бастапқы нүктеңізді береді.</p>') +
+  return (L ? '<p class="hint">' + (L > 1 ? 'Соңғы екі тест: ' + done[L - 2].r.score + ' және ' + done[L - 1].r.score + ' балл.' : 'Бастапқы нүктеңіз: ' + done[0].r.score + ' балл.') + '</p>' : '<p class="hint">Әлі тест тапсырмадыңыз. Алғашқы тест бастапқы нүктеңізді береді.</p>') +
     '<ul class="rows">' + (run ? row('#' + run, 'Бастаған тестті жалғастыру', esc(UBT[run].title)) : '') + (fx ? row('#ubt-qate', 'Қателерді түзету', esc(fx.n), fx.pct + '%') : '') + (!run && fresh ? row('#' + fresh, 'Жаңа тест бастау', esc(UBT[fresh].title)) : '') + '</ul>' +
     '<a class="btn big" href="#ubt">Барлық тест пен нәтижелерім</a>';
 }
@@ -3235,9 +3413,9 @@ function ubtHomeView(){
   const head = !ACC.ses ? '<p class="eq" aria-label="Дельта: белгісіз"><i>Δ</i> = <span class="q">?</span></p><p class="say">Алғашқы тест бастапқы нүктеңізді береді, келесісі өзгерісіңізді көрсетеді. Тыйым жоқ, уақыт шектелмейді, калькулятор бар.</p>'
     : !L ? '<p class="eq" aria-label="Дельта: белгісіз"><i>Δ</i> = <span class="q">?</span></p><p class="say">Алғашқы тест бастапқы нүктеңізді береді. Екіншісінен кейін өзгерісіңіз шығады.</p>'
     : deltaEq(last.r.score, L > 1 ? done[L - 2].r.score : null) + '<p class="say">' + (L > 1 ? 'Соңғы екі тесттің айырмасы, ' + esc(last.d.short) + ' және ' + esc(done[L - 2].d.short) + '. Ең жоғары балл 50.' : 'Бастапқы нүктеңіз: ' + last.r.score + ' балл. Келесі тест өзгерісіңізді көрсетеді.') + '</p>';
-  $('#app').innerHTML = '<main class="wrap home">' + mast() + `
-    <div class="hx${L ? ' two' : ''}"><section class="hh"><h1>ҰБТ-ға дайындық, физика</h1>${head}</section>
-    ${L ? ubtWay(done) : ''}</div>
+  $('#app').innerHTML = '<div class="stage"><div class="wrap home">' + mast() + `
+    <section class="hero2"><div class="tx"><h1>ҰБТ-ға дайындық, физика</h1>${head.replace('class="eq"', 'class="eq big"')}</div>
+    <div class="fig">${L ? ubtWay(done) : dInst({ total: 50, lo: 0, hi: 0, cls: 'up', n: '?', label: 'Балл әлі жоқ' })}</div></section></div></div><main class="wrap home">
     <div class="cols">
       <section class="sec">${ACC.ses ? ubtNext() : accPanel()}</section>
       <section class="sec"><h2 class="h2">Сынақ тесттер</h2><ul class="rows">${rows}</ul></section>
@@ -3394,7 +3572,7 @@ function ubtTest(keep){
     <div class="timer" role="timer" aria-label="Тестке кеткен уақыт">${ICON.clock}<span class="tl">Өтті</span><span class="tv" id="u_tv">${uClock(r.act)}</span></div>
     ${mapBtn(done, total)}
     <button type="button" class="btn sm tb-fin" id="u_fin2">Тестті аяқтау</button>
-  </div><div class="prog" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></div></header>
+  </div>${progTicks(d.q.map((x, k) => [uFull(x, r.ans[k]), uSome(x, r.ans[k]), fl.includes(k)]), i)}</header>
   <div class="tlay">
     <main class="tmain">
       <article class="qsheet" aria-labelledby="q_no">
@@ -3663,11 +3841,9 @@ function ubtResult(){
   const pv = ubtPrev(U.id, r), answered = d.q.filter((q, k) => uSome(q, r.ans[k])).length;
   const rows = [['Тапсырушы', esc(r.name)], ['Жауап берілді', answered + ' / ' + d.q.length, 1], ['Уақыты', dur(r.secs), 1]];
   const wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(ubtText());
-  $('#app').innerHTML = '<main class="wrap">' + mast() + '<section class="sheet"><div class="rhead"><p class="eyebrow">Сіздің нәтижеңіз</p><h1 class="title">' + esc(d.title) + '</h1>' +
-    '<p class="rmeta">' + esc(r.name) + (r.end ? ', ' + accDate(r.end) : '') + '</p></div>' +
-    scoreHero({ score: r.score, total: max, min: max === 50 ? UBT_PASS : 0, delta: true, prev: pv ? pv.r.score : null, fresh: U.fresh,
+  $('#app').innerHTML = resultStage({ title: esc(d.title), meta: esc(r.name) + (r.end ? ', ' + accDate(r.end) : ''), score: r.score, total: max, min: max === 50 ? UBT_PASS : 0, delta: true, prev: pv ? pv.r.score : null, fresh: U.fresh, sticker: true,
       say: pv ? (r.score > pv.r.score ? esc(pv.d.short) + ' тестінен ' + (r.score - pv.r.score) + ' балл көп жинадыңыз.' : r.score < pv.r.score ? esc(pv.d.short) + ' тестінен ' + (pv.r.score - r.score) + ' балл аз. Төмендегі бөлімдерден басталық.' : esc(pv.d.short) + ' тестімен бірдей балл.')
-        : 'Бұл бастапқы нүктеңіз. Келесі тесттен кейін осы жерде өзгерісіңіз шығады.' }) + '</section>' +
+        : 'Бұл бастапқы нүктеңіз. Келесі тесттен кейін осы жерде өзгерісіңіз шығады.' }) + '<main class="wrap home">' +
     ubtGrow() + (ubtFixes().length ? ubtNext() : '') +
     '<section class="sheet"><h2 class="h2">Балл қалай жиналды</h2><div class="rparts">' + parts + '</div>' + protocol(rows) + '</section>' + ubtStats() +
     '<section class="sheet"><h2 class="h2">Мұғалімге жіберу</h2><div id="u_sendst">' + ubtSendNote() + '</div>' +
@@ -3676,7 +3852,7 @@ function ubtResult(){
     ubtReview() + '<p class="foot"><a href="#ubt">Менің нәтижелерім</a> · <a href="#">Басты бет</a></p></main>';
   ubtWireResult(); decorateZoom($('#review'));
   window.scrollTo(0, 0);
-  if (U.fresh){ U.fresh = false; const keep = S; S = { fresh: true, cfg: { show: true } }; try { stkPop(pct, r.score, max); } finally { S = keep; } }
+  U.fresh = false;
 }
 function ubtWireResult(){
   const rt = $('#u_retry'); if (rt) rt.onclick = () => ubtSend('DONE');
