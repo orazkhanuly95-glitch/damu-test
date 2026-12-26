@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Арик-марик-шарик</title>
+<meta name="claude:search" content="Браузерная игра в напёрстки «Арик-марик-шарик» на казахском и русском. В режиме с именами под каждым из 3–6 стаканов лежит карточка с именем; нужно проследить за названным именем во время перемешивания и угадать его стакан. Классический режим — шарик под одним из трёх стаканов. Объёмные стаканы на столе под мягким светом, звук Web Audio, конфетти, уровни, рекорд, темы, замедленный повтор и режим «Рентген». Похоже на shell game, thimblerig, случайный выбор ученика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Ночной уличный стол: тёмный фон, тёплый свет, акцент меняется вместе с темой */
+:root{color-scheme:dark;--bg:#0d0806;--ink:#f6ead8;--mute:#c4ad8f;--acc:#f0c27b;--acc2:#e0643a;--panel:rgba(30,19,12,.82);--line:rgba(255,226,190,.16)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+body[data-skin=neon]{--bg:#05080b;--ink:#eef6ff;--mute:#9fb3c6;--acc:#ff4fd8;--acc2:#2ff3ff;--panel:rgba(10,16,24,.82);--line:rgba(160,230,255,.16)}
+body[data-skin=velvet]{--bg:#12040a;--ink:#fbeee6;--mute:#d4aeb3;--acc:#e9c46a;--acc2:#ff7a6b;--panel:rgba(36,8,15,.82);--line:rgba(255,210,200,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-skin="oak">
+<div id="app">
+<style>
+#app{height:100%;min-height:540px;display:grid;grid-template-rows:auto minmax(260px,1fr) auto auto;gap:10px;max-width:1240px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font:800 clamp(22px,3.6vw,36px)/1.05 Unbounded,Manrope,sans-serif;color:var(--ink)}
+#hud{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px 11px;display:flex;flex-direction:column;line-height:1.15}
+.chip small{font-size:13px;color:var(--mute)}
+.chip b{font:700 18px/1.15 Unbounded,Manrope,sans-serif}
+.chip[hidden]{display:none}
+</style>
+<header>
+  <h1>Арик · Марик · Шарик</h1>
+  <div id="hud">
+    <div class="chip" id="cPart"><small data-i="part">Партия</small><b id="hPart">0/8</b></div>
+    <div class="chip"><small data-i="streak">Серия</small><b id="hStreak">0</b></div>
+    <div class="chip"><small data-i="best">Рекорд</small><b id="hBest">0</b></div>
+    <div class="chip"><small id="hLvName">Деңгей</small><b id="hLevel">1</b></div>
+    <div class="chip"><small><span data-i="acc">Тапты</span> <span id="hPct">—</span></small><b id="hAcc">0/0</b></div>
+  </div>
+</header>
+
+<style>
+#stage{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:manipulation;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;left:50%;top:3%;transform:translate(-50%,0);max-width:92%;width:max-content;text-align:center;font:800 clamp(16px,2.4vw,24px)/1.2 Manrope,sans-serif;padding:9px 18px;border-radius:14px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none;transition:opacity .25s,transform .25s}
+#msg.hide{opacity:0;transform:translate(-50%,-8px)}
+#msg.win{color:var(--acc)}
+#msg.lose{color:var(--acc2)}
+#gauge{position:absolute;right:12px;bottom:12px;width:min(210px,46%);background:rgba(0,0,0,.5);border-radius:12px;padding:7px 10px;font-size:13px;color:#eee;pointer-events:none}
+#gauge i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}
+#gauge u{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+#dbg{position:absolute;left:12px;bottom:12px;max-width:50%;background:rgba(0,30,40,.6);border:1px dashed rgba(160,240,255,.6);color:#bff5ff;border-radius:10px;padding:6px 10px;font-size:13px;pointer-events:none}
+</style>
+<main id="stage" data-a="stage" aria-label="Ойын үстелі">
+  <canvas id="cv"></canvas>
+  <div id="msg" aria-live="polite"></div>
+  <div id="gauge"><span><span data-i="gauge">Араластыру жылдамдығы</span> <b id="gNom">×1.0</b></span><i><u id="gBar"></u></i></div>
+  <div id="dbg" hidden></div>
+</main>
+
+<style>
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:15px}
+.btn.main{background:var(--acc);color:#170f08;border-color:transparent;font-size:17px;padding:0 24px;min-width:128px}
+.btn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.btn:disabled,select:disabled{opacity:.42;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,#cAuto:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:not(:disabled):active{transform:translateY(1px)}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px;cursor:pointer}
+option{background:#1b1410;color:#f6ead8}
+.sw{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 4px;color:var(--mute);font-size:15px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--acc)}
+.spd{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 4px 2px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.spd span{color:var(--mute);font-size:14px}
+.spd input{width:118px;height:28px;accent-color:var(--acc);cursor:pointer}
+.spd input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.spd b{font:700 15px/1 Unbounded,Manrope,sans-serif;min-width:3.1em;text-align:center;color:var(--acc)}
+.btn.sq{width:40px;min-height:40px;padding:0;font-size:20px;line-height:1}
+.gap{flex:1 1 0}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:13px;color:var(--mute);padding-bottom:2px}
+@media (max-width:600px){.chip{padding:4px 9px}.chip b{font-size:16px}.gap{display:none}.btn{padding:0 12px}#keys{display:none}
+  #app{height:auto;min-height:100%;grid-template-rows:auto auto auto auto}
+  #stage{height:clamp(340px,104vw,66vh)}}
+</style>
+<nav id="bar" data-a="bar" aria-label="Басқару">
+  <button id="bStart" class="btn main" type="button">Бастау</button>
+  <button id="bReplay" class="btn" type="button" data-i="replay" disabled>Қайталау 0.25×</button>
+  <button id="bXray" class="btn" type="button" data-i="xray" aria-pressed="false">Рентген</button>
+  <button id="bSound" class="btn" type="button" aria-pressed="true">Дыбыс: қосулы</button>
+  <div class="spd" role="group" aria-labelledby="lSpd">
+    <span id="lSpd" data-i="speed">Жылдамдық</span>
+    <button id="spDn" class="btn sq" type="button" data-a="slower" aria-label="Баяулату">−</button>
+    <input type="range" id="rSpeed" min="1" max="10" step="0.25" value="1" data-a="speed" aria-label="Жылдамдық">
+    <b id="vSpd">×1</b>
+    <button id="spUp" class="btn sq" type="button" data-a="faster" aria-label="Жылдамдату">+</button>
+  </div>
+  <div class="spd" role="group" aria-labelledby="lCnt">
+    <span id="lCnt" data-i="count">Араластыру саны</span>
+    <button id="cnDn" class="btn sq" type="button" data-a="fewer" aria-label="Азайту">−</button>
+    <input type="range" id="rCount" min="1" max="5" step="0.5" value="2" data-a="count" aria-label="Араластыру саны">
+    <b id="vCnt">20</b>
+    <button id="cnUp" class="btn sq" type="button" data-a="more" aria-label="Көбейту">+</button>
+  </div>
+  <span class="gap"></span>
+  <select id="sMode" data-a="aMode" aria-label="Ойын түрі">
+    <option value="names">Есімдер · 6 стақан</option>
+    <option value="ball">Шарик · 3 стақан</option>
+  </select>
+  <button id="bNames" class="btn" type="button" data-i="names">Есімдер</button>
+  <select id="sLevel" data-a="aLevel" aria-label="Деңгей">
+    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+    <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+  </select>
+  <label class="sw"><input type="checkbox" id="cAuto" checked><span data-i="auto">Авто-деңгей</span></label>
+  <select id="sTheme" data-a="aTheme" aria-label="Тақырып">
+    <option value="oak" data-i="themeOak">Емен және піл сүйегі</option>
+    <option value="neon" data-i="themeNeon">Неон</option>
+    <option value="velvet" data-i="themeVelvet">Барқыт</option>
+  </select>
+  <button id="bLang" class="btn" type="button" lang="ru">Рус</button>
+</nav>
+<footer>
+  <span>Ысмайл Рамазан Оразханұлы, физика пәні мұғалімі · Қаратай Тұрысов атындағы 53 мектеп-гимназиясы</span>
+  <span id="keys"></span>
+</footer>
+</div>
+
+<style>
+#panel,#sum{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.62)}
+#panel[hidden],#sum[hidden]{display:none}
+#panel .card,#sum .card{width:min(440px,100%);max-height:calc(100% - 8px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+#panel h2,#sum h2{margin:0 0 4px;font:800 20px/1.2 Unbounded,Manrope,sans-serif}
+#panel p{margin:0 0 10px;color:var(--mute);font-size:14px}
+#sScore{margin:0 0 12px;font-weight:800;color:var(--acc)}
+#sList{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+#sList li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:15px;line-height:1.3}
+#sList b{font:800 16px/1 Unbounded,Manrope,sans-serif;color:var(--mute)}
+#sList small{color:var(--mute);font-size:13px}
+#sList em{font-style:normal;font-weight:800;font-size:14px}
+#sList .ok{color:var(--acc)}#sList .no{color:var(--acc2)}
+#sum .row{display:flex;flex-wrap:wrap;gap:8px}
+#panel p.err{color:var(--acc2);min-height:1.3em;margin:6px 0}
+#tNames{width:100%;min-height:190px;font:16px/1.55 Manrope,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+#panel .row{display:flex;flex-wrap:wrap;gap:8px}
+#panel label.fav{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
+#panel .row.fav{margin-bottom:16px}
+#panel .row.fav select{flex:1 1 160px}
+</style>
+<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="card">
+    <h2 id="pTitle" data-i="pTitle">Стақан астындағы есімдер</h2>
+    <p data-i="pHint">Әр жолға бір есім, 3-тен 6-ға дейін</p>
+    <textarea id="tNames" spellcheck="false"></textarea>
+    <p id="pErr" class="err"></p>
+    <label class="fav" for="sFav" data-i="favLabel">Жиі шығатын есім</label>
+    <div class="row fav">
+      <select id="sFav"></select>
+      <select id="sFavK" data-a="favK" aria-label="8 ойында неше рет"></select>
+    </div>
+    <div class="row">
+      <button id="pReset" class="btn" type="button" data-i="reset">Бастапқы тізім</button>
+      <span class="gap"></span>
+      <button id="pCancel" class="btn" type="button" data-i="cancel">Болдырмау</button>
+      <button id="pSave" class="btn main" type="button" data-i="save">Сақтау</button>
+    </div>
+  </div>
+</div>
+
+<div id="sum" hidden role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="card">
+    <h2 id="sTitle" data-i="sumTitle">8 партия қорытындысы</h2>
+    <p id="sScore"></p>
+    <ol id="sList"></ol>
+    <div class="row">
+      <span class="gap"></span>
+      <button id="sClose" class="btn" type="button" data-i="close">Жабу</button>
+      <button id="sNew" class="btn main" type="button" data-i="newSeries">Жаңа серия</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+/* ================================================================
+   Арик-марик-шарик — напёрстки на Canvas 2D (3–6 стаканов)
+   Машина состояний: IDLE → REVEAL → SHUFFLING → GUESSING → RESULT
+                     RESULT → REPLAY → RESULT,  RESULT → REVEAL | IDLE
+   Шарик и карточки с именами привязаны к ID стакана, а не к слоту.
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEFAULT_NAMES = ['Шохан Жансая', 'Нұрлан Жанерке', 'Нұржас Айдана', 'Рысбек Айша', 'Олжас Әсемай', 'Диас Әсемай'];
+
+/*LOGIC-START*/
+const PI = Math.PI, TAU = PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const E = {
+  lin: t => t,
+  sine: t => (1 - Math.cos(PI * t)) / 2,
+  cubic: t => t < .5 ? 4 * t * t * t : 1 - ((2 - 2 * t) ** 3) / 2,
+  quint: t => t < .5 ? 16 * (t ** 5) : 1 - ((2 - 2 * t) ** 5) / 2,
+  outCubic: t => 1 - ((1 - t) ** 3),
+  outBack: t => 1 + 2.70158 * ((t - 1) ** 3) + 1.70158 * ((t - 1) ** 2)
+};
+const mulberry = s => () => {
+  s = s + 0x6D2B79F5 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const ZD = .95, CUP_R = .46;
+let N = 3, SLOT = 1.3;
+const setN = n => { N = n; SLOT = n > 3 ? 1.2 : 1.3; };
+const SX = s => (s - (N - 1) / 2) * SLOT;
+
+// уровни: число ходов, базовая длительность хода, пауза, смесь приёмов, доля обманок, доля наложений ходов
+const LV = [null,
+  { n: 5, d: .95, pz: .18, mix: { arc: 3, lane: 1 }, fake: 0, ov: 0 },
+  { n: 7, d: .72, pz: .13, mix: { arc: 3, s: 1, lane: 1, hesitate: 1 }, fake: .14, ov: 0 },
+  { n: 9, d: .58, pz: .1, mix: { arc: 3, s: 2, pass: 2, lane: 2, hesitate: 2, flurry: 1 }, fake: .2, ov: .15 },
+  { n: 11, d: .48, pz: .08, mix: { arc: 2, s: 2, pass: 2, lane: 2, cycle: 2, double: 2, hesitate: 2, flurry: 1, rotate: 1 }, fake: .22, ov: .3 },
+  { n: 13, d: .4, pz: .06, mix: { arc: 2, s: 2, pass: 3, lane: 2, cycle: 3, double: 2, carousel: 1, hesitate: 2, flurry: 2, rotate: 2, allpairs: 1, dlane: 1 }, fake: .25, ov: .4 },
+  { n: 15, d: .33, pz: .05, mix: { arc: 2, s: 2, pass: 3, lane: 2, cycle: 3, double: 3, carousel: 2, hesitate: 2, flurry: 2, rotate: 2, allpairs: 2, dlane: 2 }, fake: .28, ov: .5 }
+];
+const lvl = L => L <= 6 ? LV[L] : { ...LV[6], n: Math.min(15 + 2 * (L - 6), 21), d: Math.max(.25, .33 - .028 * (L - 6)), ov: .6 };
+function mixFor(mix) {                  // приёмы, которым не хватает стаканов, заменяются ближайшими
+  const m = { ...mix }, mv = (a, b) => { if (m[a]) { m[b] = (m[b] || 0) + m[a]; delete m[a]; } };
+  if (N < 4) { mv('double', 'simul'); mv('carousel', 'cycle'); mv('allpairs', 'simul'); }
+  if (N < 5) mv('rotate', N < 4 ? 'cycle' : 'carousel');
+  if (N < 6) mv('dlane', N < 4 ? 'lane' : 'double');
+  return m;
+}
+
+// План раунда: ходы хранят ID стаканов и слоты «откуда/куда»; вид траектории pk у каждой части.
+// m.lead — ход стартует, пока предыдущий ещё идёт (только если их слоты не пересекаются).
+function makePlan(seed, L, start, mul = 1) {
+  const R = mulberry(seed), C = lvl(L), mix = mixFor(C.mix), at = [];
+  start.forEach((s, id) => { at[s] = id; });
+  const sg = () => R() < .5 ? 1 : -1, ri = n => Math.floor(R() * n);
+  const pick = () => {
+    let t = 0; for (const k in mix) t += mix[k];
+    let r = R() * t; for (const k in mix) { r -= mix[k]; if (r < 0) return k; }
+    return 'arc';
+  };
+  const pair = (i0, i1, f, amp, extra) => [
+    { id: at[i0], from: i0, to: i1, zA: f * amp, w: 0, pk: 'sin', ...extra },
+    { id: at[i1], from: i1, to: i0, zA: -f * amp, w: 0, pk: 'sin', ...extra }];
+  const lanePair = (a, b, f) => [
+    { id: at[a], from: a, to: b, zA: f * 1.05, pk: 'lane' }, { id: at[b], from: b, to: a, zA: -f * 1.05, pk: 'lane' }];
+  const range = m => { let lo = 99, hi = -1; for (const k of m.parts) for (const v of [k.from, k.to, k.via ?? k.from]) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; };
+  const plan = [], n = Math.max(3, Math.round((C.n + (N > 4 ? 2 : 0)) * mul));
+  const push = m => {
+    m.dur *= .88 + R() * .24;
+    const prev = plan[plan.length - 1];
+    if (prev && !prev.lead && C.ov && R() < C.ov) {
+      const [a0, a1] = range(prev), [b0, b1] = range(m);
+      if (a1 < b0 || b1 < a0) m.lead = .35 + R() * .3;
+    }
+    const nx = at.slice(); for (const k of m.parts) nx[k.to] = k.id;
+    for (let s = 0; s < N; s++) at[s] = nx[s];
+    plan.push(m);
+  };
+  let prevFake = true;
+  for (let i = 0; i < n; i++) {
+    let type = pick();
+    if (!prevFake && i < n - 1 && R() < C.fake) type = 'fake';
+    prevFake = type === 'fake';
+    const m = { type, parts: [], dur: C.d, pause: C.pz * (.4 + R() * 1.2) };
+    if (type === 'flurry') {            // серия из трёх молниеносных обменов без пауз
+      let last = -1;
+      for (let j = 0; j < 3; j++) {
+        let a = ri(N - 1); if (a === last) a = (a + 1) % (N - 1); last = a;
+        push({ type: 'pass', parts: pair(a, a + 1, sg(), .56, { ez: 'quint' }), dur: C.d * .5, pause: j < 2 ? 0 : m.pause });
+      }
+      continue;
+    }
+    if (type === 'arc') { const a = ri(N - 1); m.parts = pair(a, a + 1, sg(), .7); }
+    else if (type === 's') { const a = ri(N - 1); m.parts = pair(a, a + 1, sg(), .7, { w: sg() * .3 }); m.parts[1].lag = 1; m.dur = C.d * 1.25; }
+    else if (type === 'pass') { const a = ri(N - 1); m.parts = pair(a, a + 1, sg(), .56, { ez: 'quint' }); m.dur = C.d * .62; }
+    else if (type === 'hesitate') { const a = ri(N - 1); m.parts = pair(a, a + 1, sg(), .7, { hes: 1 }); m.dur = C.d * 1.45; }
+    else if (type === 'fake') {
+      const a = ri(N - 1); m.parts = pair(a, a + 1, sg(), .7);
+      for (const k of m.parts) { k.pk = 'feint'; k.via = k.to; k.to = k.from; }
+      m.peak = .3 + R() * .16; m.dur = C.d * .8;
+    } else if (type === 'lane') {        // дальний обмен: выезд на «полосу», проход, возврат
+      const dist = 2 + ri(N - 2), a = ri(N - dist);
+      m.parts = lanePair(a, a + dist, sg());
+      m.dur = C.d * (1.1 + .18 * (dist - 2));
+    } else if (type === 'dlane') {       // два дальних обмена одновременно в разных частях стола
+      const opts = [];
+      for (let a = 0; a < N; a++) for (let da = 2; a + da < N; da++) for (let b = a + da + 1; b < N; b++) for (let db = 2; b + db < N; db++) opts.push([a, da, b, db]);
+      const [a, da, b, db] = opts[ri(opts.length)];
+      m.parts = [...lanePair(a, a + da, sg()), ...lanePair(b, b + db, sg())];
+      m.dur = C.d * 1.3;
+    } else if (type === 'cycle') {       // три соседних стакана по кругу
+      const w0 = ri(N - 2), dir = sg(), f = sg();
+      for (let s = 0; s < 3; s++) { const to = (s + dir + 3) % 3; m.parts.push({ id: at[w0 + s], from: w0 + s, to: w0 + to, zA: Math.abs(to - s) === 2 ? -f : f * .55, w: 0, pk: 'sin' }); }
+      m.dur = C.d * 1.3;
+    } else if (type === 'simul') {       // 3 стакана: крайние меняются, средний дрожит
+      const f = sg();
+      m.parts = [...pair(0, 2, f, 1.1), { id: at[1], from: 1, to: 1, zA: 0, pk: 'shimmy', sh: sg() }];
+      m.dur = C.d * 1.35;
+    } else if (type === 'double') {      // две независимые пары одновременно
+      const a = ri(N - 3), b = a + 2 + ri(N - 3 - a);
+      m.parts = [...pair(a, a + 1, sg(), .7), ...pair(b, b + 1, sg(), .7)];
+      m.dur = C.d * 1.1;
+    } else if (type === 'allpairs') {    // все соседние пары меняются разом
+      for (let a = ri(2); a + 1 < N; a += 2) m.parts.push(...pair(a, a + 1, sg(), .7));
+      m.dur = C.d * 1.15;
+    } else if (type === 'carousel' || type === 'rotate') {   // окно соседних стаканов сдвигается по кругу
+      const len = type === 'carousel' ? N : 4 + ri(N - 4), w0 = ri(N - len + 1), dir = sg(), f = sg();
+      for (let s = 0; s < len; s++) {
+        const to = (s + dir + len) % len, wrap = Math.abs(to - s) === len - 1;
+        m.parts.push({ id: at[w0 + s], from: w0 + s, to: w0 + to, zA: wrap ? -f * 1.05 : f * .55, w: 0, pk: wrap ? 'lane' : 'sin' });
+      }
+      m.dur = C.d * (1.4 + .12 * len);
+    }
+    push(m);
+  }
+  return plan;
+}
+
+function pathAt(m, k, p) {
+  const x0 = SX(k.from);
+  if (k.pk === 'feint') {               // ложный замах: до доли пути и обратно
+    const f = m.peak * (Math.sin(PI * p) ** 2);
+    return { x: lerp(x0, SX(k.via), f), z: k.zA * Math.sin(PI * f) * .8 };
+  }
+  if (k.pk === 'shimmy') return { x: x0 + .12 * k.sh * Math.sin(TAU * p), z: 0 };
+  if (k.pk === 'lane') {
+    const a = .28;
+    return { x: lerp(x0, SX(k.to), ss(a * .5, 1 - a * .5, p)), z: k.zA * ss(0, a, p) * ss(1, 1 - a, p) };
+  }
+  if (k.hes) {                          // «передумал»: вперёд, назад, и снова вперёд до конца
+    const e0 = E.sine(p), q = e0 + .28 * Math.sin(TAU * e0);
+    return { x: lerp(x0, SX(k.to), q), z: k.zA * Math.sin(PI * q) };
+  }
+  const e = E[k.ez || 'cubic'](p), ex = k.lag ? E.sine(p) : e;
+  return { x: lerp(x0, SX(k.to), ex), z: k.zA * Math.sin(PI * e) + (k.w || 0) * Math.sin(TAU * e) };
+}
+/*LOGIC-END*/
+
+const drop = t => {                     // опускание: падение, малый отскок, совсем малый (доля высоты 1→0)
+  if (t < .62) { const k = t / .62; return 1 - k * k; }
+  if (t < .86) { const k = (t - .62) / .24; return .085 * 4 * k * (1 - k); }
+  const k = (t - .86) / .14; return .02 * 4 * k * (1 - k);
+};
+const hash = (x, y) => {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const vnoise = (x, y) => {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+
+/* ---------- языки ---------- */
+const LVN = { kk: ['жаттығу', 'қыздыру', 'қол шеберлігі', 'хаос', 'базар', 'алаяқ'], ru: ['разминка', 'разогрев', 'ловкость рук', 'хаос', 'базар', 'шулер'] };
+const I18N = {
+  kk: {
+    streak: 'Серия', best: 'Рекорд', level: 'Деңгей', acc: 'Тапты', start: 'Бастау', again: 'Тағы да',
+    replay: 'Қайталау 0.25×', xray: 'Рентген', soundOn: 'Дыбыс: қосулы', soundOff: 'Дыбыс: өшірулі',
+    auto: 'Авто-деңгей', names: 'Есімдер', gauge: 'Араластыру жылдамдығы', lang: 'Рус',
+    lvOpt: (n, s) => `Деңгей ${n} — ${s}`, modeBall: 'Шарик · 3 стақан', modeNames: n => `Есімдер · ${n} стақан`,
+    themeOak: 'Емен және піл сүйегі', themeNeon: 'Неон', themeVelvet: 'Барқыт',
+    keys: n => `1–${n} — стақан таңдау · бос орын — бастау · +/− — жылдамдық · R — қайталау · X — рентген`,
+    idleBall: 'Шарик үстелде — «Бастау» батырмасын басыңыз', idleNames: 'Есімдер стақан астында — «Бастау» батырмасын басыңыз',
+    lvMsg: (n, s) => `Деңгей ${n} — ${s}`, watchBall: 'Шарикті бақылаңыз', watchName: s => `Бақылаңыз: ${s}`,
+    whereBall: 'Шарик қайда?', whereName: s => `${s} қайда?`,
+    win: n => `Таптыңыз! Серия ${n}`, winRec: n => `Таптыңыз! Жаңа рекорд: ${n}`, lvUp: n => ` · деңгей ${n}`,
+    loseBall: 'Қате! Шарик мына жерде еді', loseName: s => `Қате! ${s} мына жерде`,
+    peekWin: 'Таптыңыз, бірақ рентгенмен ойын есептелмейді', peekLose: 'Қате. Рентгенмен ойын есептелмейді',
+    rewind: 'Кері айналдыру…', replayRun: 'Қайталау 0.25× — бақылаңыз', here: 'Міне, осында',
+    dbgBall: n => ` · шарик ID ${n} стақанында`, dbgName: (s, n) => ` · ${s} — ID ${n}`,
+    pTitle: 'Стақан астындағы есімдер', pHint: 'Әр жолға бір есім, 3-тен 6-ға дейін',
+    save: 'Сақтау', cancel: 'Болдырмау', reset: 'Бастапқы тізім', errFew: 'Кемінде 3 есім керек',
+    favLabel: 'Стақан ашқанда шығатын есім', favNone: 'Жоқ (әділ ойын)', favCount: n => `8 партияда ${n} рет`, favK: '8 партияда неше рет',
+    speed: 'Жылдамдық', slower: 'Баяулату', faster: 'Жылдамдату', count: 'Араластыру саны', fewer: 'Азайту', more: 'Көбейту',
+    part: 'Партия', partMsg: (n, m) => `Партия ${n}/${m}`, newSeries: 'Жаңа серия', close: 'Жабу',
+    sumTitle: '8 партия қорытындысы', sumScore: (w, m) => `Дұрыс табылды: ${w} / ${m}`,
+    sumT: 'Бақыланды', sumS: 'Ашылды', sumOk: 'Тапты', sumNo: 'Қате',
+    stage: 'Ойын үстелі. Сандар пернелері стақанды солдан оңға қарай таңдайды',
+    aMode: 'Ойын түрі', aLevel: 'Деңгей', aTheme: 'Тақырып', bar: 'Басқару', sign: 'ОЙМАҚ'
+  },
+  ru: {
+    streak: 'Серия', best: 'Рекорд', level: 'Уровень', acc: 'Угадано', start: 'Начать', again: 'Ещё раз',
+    replay: 'Повтор 0.25×', xray: 'Рентген', soundOn: 'Звук: вкл', soundOff: 'Звук: выкл',
+    auto: 'Авто-уровень', names: 'Имена', gauge: 'Скорость тасования', lang: 'Қаз',
+    lvOpt: (n, s) => `Уровень ${n} — ${s}`, modeBall: 'Шарик · 3 стакана', modeNames: n => `Имена · ${n} ${n < 5 ? 'стакана' : 'стаканов'}`,
+    themeOak: 'Дуб и слоновая кость', themeNeon: 'Неон', themeVelvet: 'Бархат',
+    keys: n => `1–${n} — выбрать стакан · пробел — начать · +/− — скорость · R — повтор · X — рентген`,
+    idleBall: 'Шарик уже на столе — нажмите «Начать»', idleNames: 'Имена под стаканами — нажмите «Начать»',
+    lvMsg: (n, s) => `Уровень ${n} — ${s}`, watchBall: 'Следите за шариком', watchName: s => `Следите: ${s}`,
+    whereBall: 'Где шарик?', whereName: s => `Где ${s}?`,
+    win: n => `Угадали! Серия ${n}`, winRec: n => `Угадали! Новый рекорд: ${n}`, lvUp: n => ` · уровень ${n}`,
+    loseBall: 'Мимо! Шарик был здесь', loseName: s => `Мимо! ${s} — вот здесь`,
+    peekWin: 'Угадали, но с рентгеном раунд не считается', peekLose: 'Мимо. С рентгеном раунд не считается',
+    rewind: 'Перемотка…', replayRun: 'Повтор 0.25× — следите', here: 'Вот здесь',
+    dbgBall: n => ` · шарик в стакане ID ${n}`, dbgName: (s, n) => ` · ${s} — ID ${n}`,
+    pTitle: 'Имена под стаканами', pHint: 'По одному имени в строке, от 3 до 6',
+    save: 'Сохранить', cancel: 'Отмена', reset: 'Исходный список', errFew: 'Нужно хотя бы 3 имени',
+    favLabel: 'Открывается под стаканом', favNone: 'Нет (честная игра)', favCount: n => `${n} раз из 8 партий`, favK: 'Сколько раз из 8 партий',
+    speed: 'Скорость', slower: 'Медленнее', faster: 'Быстрее', count: 'Число ходов', fewer: 'Меньше', more: 'Больше',
+    part: 'Партия', partMsg: (n, m) => `Партия ${n}/${m}`, newSeries: 'Новая серия', close: 'Закрыть',
+    sumTitle: 'Итоги 8 партий', sumScore: (w, m) => `Угадано: ${w} из ${m}`,
+    sumT: 'Следили', sumS: 'Открылось', sumOk: 'Угадал', sumNo: 'Мимо',
+    stage: 'Игровой стол. Цифры выбирают стакан слева направо',
+    aMode: 'Режим игры', aLevel: 'Уровень', aTheme: 'Тема', bar: 'Управление', sign: 'НАПЁРСТКИ'
+  }
+};
+let lang = 'kk';
+const t = (k, ...a) => { const v = I18N[lang][k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
+const lvName = L => LVN[lang][Math.min(L, 6) - 1] + (L > 6 ? '+' : '');
+
+/* ---------- темы ---------- */
+const THEMES = {
+  oak: {
+    wall: ['#2a1a10', '#0a0604'], bulbs: ['#ffcf7a', '#ffb05a', '#ffe2a8'],
+    tex: 'wood', tDark: [66, 36, 17], tLight: [170, 110, 58], edge: ['#4a2a14', '#1c0e06'], lip: 'rgba(255,214,160,.5)',
+    pool: '255,208,150', poolA: .3,
+    cup: { d: '#2b1407', m: '#7d4520', l: '#c98a4a', h: '#ffe9c4', edge: '#6b3a18', ring: 'rgba(255,222,165,.55)', inner: '#0d0603', inner2: '#2a1408', cap: ['#e0a862', '#6e3a16'] },
+    card: { p0: '#fbf3e1', p1: '#e3cfa8', edge: '#8a5a2b', ink: '#3a2412', sub: '#7a5634' },
+    ball: 'ivory', part: ['#e9d6b5', '#cfae80', '#fff3dc'], conf: ['#f0c27b', '#e0643a', '#fff3dc', '#ffd84a', '#c8452f'], spark: false, sign: false
+  },
+  neon: {
+    wall: ['#0b1a22', '#020507'], bulbs: ['#ff4fd8', '#2ff3ff', '#ffe95c'],
+    tex: 'mat', tDark: [9, 11, 17], tLight: [38, 44, 62], edge: ['#121624', '#04050a'], lip: '#ff4fd8',
+    pool: '90,200,255', poolA: .17,
+    cup: { d: '#040409', m: '#15142a', l: '#2e2c55', h: '#ff7be3', edge: '#2ff3ff', ring: 'rgba(47,243,255,.75)', inner: '#010103', inner2: '#0c0b1c', cap: ['#3a3870', '#0d0c1d'] },
+    card: { p0: '#14203a', p1: '#070b16', edge: '#2ff3ff', ink: '#eefcff', sub: '#8fd9ea' },
+    ball: 'neon', part: ['#2ff3ff', '#ff4fd8', '#ffe95c'], conf: ['#ff4fd8', '#2ff3ff', '#ffe95c', '#ffffff'], spark: true, sign: true
+  },
+  velvet: {
+    wall: ['#2a0710', '#0a0105'], bulbs: ['#ffd27a', '#ffe7b0', '#ffb36b'],
+    tex: 'velvet', tDark: [50, 5, 17], tLight: [150, 26, 50], edge: ['#3a0c16', '#100206'], lip: 'rgba(255,215,140,.5)',
+    pool: '255,200,175', poolA: .24,
+    cup: { d: '#3a2604', m: '#8f6410', l: '#e2b548', h: '#fff8dc', edge: '#7a5410', ring: 'rgba(255,240,190,.6)', inner: '#140c02', inner2: '#3a2706', cap: ['#ffe08a', '#8a5e10'] },
+    card: { p0: '#fff8ea', p1: '#ecd8b4', edge: '#c9a043', ink: '#4a0d1a', sub: '#86553a' },
+    ball: 'metal', part: ['#f3d58a', '#ffe9b8', '#d9a84a'], conf: ['#e9c46a', '#fff2d0', '#ff7a6b', '#ffd27a'], spark: false, sign: false
+  }
+};
+let theme = 'oak', ACC = '#f0c27b';
+const TH = () => THEMES[theme];
+
+/* ---------- мир и проекция (2.5D, камера над столом) ---------- */
+// камера стоит дальше и выше: узкий угол обзора, края стола не искажаются; наклон взгляда тот же (~25°)
+const CAM_H = 5.08, D0 = 11, CUP_TR = .3, CUP_H = .92, BALL_R = .17, CARD_W = .62, CARD_H = .38;
+const DFAR = D0 + 4.4, DNEAR = D0 - 1.45, TW = 9;
+const V = { w: 1, h: 1, dpr: 1, cx: 0, hY: 0, F: 1, u: 1, row: 0, beam: null };
+const P = (x, z, y) => { const d = D0 - z * ZD, s = V.F / d; return { x: V.cx + x * s, y: V.hY + (CAM_H - y) * s, s, d }; };
+const foreK = (h, d) => { const a = Math.max(CAM_H - h, .15); return a / Math.hypot(a, d); };
+const splitName = s => { const w = String(s).trim().split(/\s+/); return w.length > 1 ? { sub: w[0], main: w.slice(1).join(' ') } : { sub: '', main: w[0] || '' }; };
+
+/* ---------- сущности и состояние ---------- */
+let cups = [];
+function makeCups(n) {
+  setN(n);
+  cups = Array.from({ length: n }, (_, i) => ({
+    id: i, slot: i, x: SX(i), z: 0, lift: 0, tip: 0, rot: 0, tilt: 0, tv: 0, px: SX(i), pz: 0, vx: 0, vz: 0, ax: 0,
+    sp: 0, hl: 0, em: 0, name: '', kx: SX(i), kz: 0, ky: 0, glow: 0, fontPx: 99
+  }));
+}
+const ball = { mode: 'free', cupId: -1, x: 0, z: .95, y: 0, rot: 0, lx: 0 };
+const ballPos = () => ball.mode === 'cup' ? { x: cups[ball.cupId].x, z: cups[ball.cupId].z, y: ball.y } : ball;
+function freeBall() { if (ball.mode !== 'cup') return; const c = cups[ball.cupId]; ball.x = c.x; ball.z = c.z; ball.mode = 'free'; }
+
+const NEXT = { IDLE: ['REVEAL'], REVEAL: ['SHUFFLING'], SHUFFLING: ['GUESSING'], GUESSING: ['RESULT'], RESULT: ['REVEAL', 'REPLAY', 'IDLE'], REPLAY: ['RESULT'] };
+let state = 'IDLE', busy = false, xray = false, hover = -1, round = null, glowId = -1, lastTarget = -1;
+let mode = 'names', names = DEFAULT_NAMES.slice();
+/* ---------- серия из 8 партий (режим имён) ----------
+   Следим за именами по порядку списка. В favK партиях из 8 под открытым стаканом
+   оказывается имя fav: карточки тайно меняются местами в момент выбора, пока стаканы закрыты.
+   В остальных партиях fav под открытым стаканом не появляется. */
+const SESSION = 8;
+let fav = DEFAULT_NAMES[0], favK = 3;
+let sess = { n: 0, rig: [], log: [] };
+const targetFor = i => names[i % names.length];
+function newSession() {
+  const k = fav && names.includes(fav) ? clamp(favK | 0, 1, SESSION) : 0;
+  const all = [...Array(SESSION).keys()];
+  const rig = all.filter(i => targetFor(i) === fav).slice(0, k);      // партии, где следим за fav, — всегда в счёт
+  const rest = all.filter(i => !rig.includes(i) && targetFor(i) !== fav).sort(() => Math.random() - .5);
+  while (rig.length < k && rest.length) rig.push(rest.pop());
+  sess = { n: 0, rig: rig.sort((a, b) => a - b), log: [] };
+}
+const swapNames = (a, b) => { const s = a.name; a.name = b.name; b.name = s; };
+function rigPick(c) {
+  const fc = fav ? cups.find(k => k.name === fav) : null;
+  if (fc) {
+    if (sess.rig.includes(round.idx)) { if (c !== fc) swapNames(c, fc); }
+    else if (c === fc) {
+      const alts = cups.filter(k => k !== c && k.name !== round.tName);
+      if (alts.length) swapNames(c, alts[Math.random() * alts.length | 0]);
+    }
+  }
+  const tc = cups.find(k => k.name === round.tName);
+  if (tc) round.targetId = tc.id;
+}
+let streak = 0, level = 1, base = 1, auto = true;
+const ST = { best: 0, wins: 0, total: 0 };
+let shake = 0, flash = 0, flashX = 0, flashY = 0, gaugeV = 0, time = 0, last = 0;
+const tgtId = () => mode === 'ball' ? ball.cupId : (round ? round.targetId : -1);
+
+/* ---------- твины на игровом времени (clock.scale = 0.25 для повтора) ---------- */
+const clock = { scale: 1 };
+const tweens = new Set();
+// sh = true — твин тасования: идёт быстрее в shufMul раз (кнопка «Жылдамдық» ×1…×10),
+// но любой ход длится не меньше 0.04 с, чтобы движение оставалось видимым.
+// Остаток времени завершённого твина переходит в следующий — ходы идут без пропуска кадров.
+let spd = 1, shufMul = 1, shCarry = 0, cntMul = 2;   // cntMul — во сколько раз больше ходов (×1…×5)
+const rateOf = tw => tw.sh ? Math.max(1, Math.min(shufMul, tw.d / .04)) : 1;
+const tween = (dur, fn, ez = E.cubic, sh = false) => new Promise(res => {
+  const tw = { t: 0, d: Math.max(dur, 1e-4), fn, ez, res, sh };
+  if (sh && shCarry > 0) { tw.t = Math.min(shCarry * rateOf(tw), tw.d * .999); shCarry = 0; }
+  tweens.add(tw);
+});
+const wait = (s, sh = false) => tween(s, () => {}, E.lin, sh);
+function stepTweens(g) {
+  for (const tw of tweens) {
+    tw.t += g * rateOf(tw);
+    const p = Math.min(tw.t / tw.d, 1);
+    tw.fn(tw.ez(p), p);
+    if (p >= 1) { tweens.delete(tw); if (tw.sh) shCarry = Math.min((tw.t - tw.d) / rateOf(tw), .05); tw.res(); }
+  }
+}
+
+/* ================= ЗВУК (Web Audio, без файлов) ================= */
+const A = {
+  ctx: null, on: true, m: null, nb: null, sg: null, sf: null, rg: null,
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try {
+      const a = new AC(), comp = a.createDynamicsCompressor();
+      this.ctx = a; comp.connect(a.destination);
+      this.m = a.createGain(); this.m.gain.value = this.on ? .85 : 0; this.m.connect(comp);
+      const n = a.sampleRate * 2, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.nb = b;
+      const s = a.createBufferSource(); s.buffer = b; s.loop = true;     // скольжение стаканов
+      this.sf = a.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.frequency.value = 900; this.sf.Q.value = .8;
+      this.sg = a.createGain(); this.sg.gain.value = 0;
+      s.connect(this.sf).connect(this.sg).connect(this.m); s.start();
+      const r = a.createBufferSource(); r.buffer = b; r.loop = true; r.playbackRate.value = .6;   // перекат шарика
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+      this.rg = a.createGain(); this.rg.gain.value = 0;
+      r.connect(lp).connect(this.rg).connect(this.m); r.start();
+    } catch (e) { this.ctx = null; }
+  },
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); },
+  setOn(v) { this.on = v; if (this.ctx) this.m.gain.setTargetAtTime(v ? .85 : 0, this.ctx.currentTime, .03); },
+  loops(sc, ro) {
+    if (!this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    this.sg.gain.setTargetAtTime(Math.min(sc, 1.2) * .2, t0, .04);
+    this.sf.frequency.setTargetAtTime(450 + Math.min(sc, 1.5) * 1000, t0, .06);
+    this.rg.gain.setTargetAtTime(Math.min(ro, 1) * .5, t0, .05);
+  },
+  tone(f0, f1, dur, type, vol, dl = 0) {
+    const a = this.ctx; if (!a || !this.on) return;
+    const t0 = a.currentTime + dl, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(1e-4, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .006); g.gain.exponentialRampToValueAtTime(1e-4, t0 + dur);
+    o.connect(g).connect(this.m); o.start(t0); o.stop(t0 + dur + .05);
+  },
+  noise(dur, f0, q, vol, type = 'bandpass', dl = 0, f1 = 0) {
+    const a = this.ctx; if (!a || !this.on) return;
+    const t0 = a.currentTime + dl, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = this.nb; f.type = type; f.frequency.setValueAtTime(f0, t0);
+    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    f.Q.value = q;
+    g.gain.setValueAtTime(1e-4, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(.02, dur * .3)); g.gain.exponentialRampToValueAtTime(1e-4, t0 + dur);
+    s.connect(f).connect(g).connect(this.m); s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + .05);
+  },
+  thock(v = 1) { this.tone(180, 60, .18, 'sine', .55 * v); this.noise(.06, 1600, .7, .3 * v, 'lowpass'); },
+  tick(v = 1) {
+    const b = mode === 'names' ? 'card' : TH().ball;
+    if (b === 'metal') { this.tone(3300, 3200, .3, 'sine', .09 * v); this.tone(5200, 5100, .18, 'sine', .035 * v); }
+    else if (b === 'neon') this.tone(900, 1900, .07, 'square', .035 * v);
+    else if (b === 'card') { this.noise(.05, 2600, 1.2, .12 * v); this.tone(700, 520, .06, 'triangle', .05 * v); }
+    else { this.tone(2500, 1800, .05, 'triangle', .14 * v); this.noise(.025, 4200, 1.5, .08 * v); }
+  },
+  whoosh(v = 1) { this.noise(.32, 300, .9, .16 * v, 'bandpass', 0, 2400); },
+  hover() { this.tone(1600, 1750, .045, 'sine', .03); },
+  chime() { this.tone(880, 0, .4, 'triangle', .12); this.tone(1320, 0, .35, 'sine', .05, .06); },
+  win() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { this.tone(f, 0, .55, 'triangle', .16, i * .07); this.tone(f * 2, 0, .3, 'sine', .04, i * .07 + .01); });
+    this.noise(.7, 5000, .7, .05, 'highpass', .3);
+  },
+  lose() { this.tone(220, 92, .55, 'triangle', .22); this.tone(165, 70, .6, 'sine', .2, .04); this.noise(.12, 500, .8, .25, 'lowpass'); }
+};
+
+/* ================= СТАТИЧНЫЕ СЛОИ (фон, стол, виньетка) ================= */
+const bg = document.createElement('canvas'), bgx = bg.getContext('2d');
+const ov = document.createElement('canvas'), ovx = ov.getContext('2d');
+const texCache = {};
+const grain = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d'), im = g.createImageData(96, 96);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255 | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+})();
+const glow = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(140,255,255,.8)'); r.addColorStop(.35, 'rgba(47,243,255,.3)'); r.addColorStop(1, 'rgba(47,243,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c;
+})();
+
+function makeTex(T) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+  const [r0, g0, b0] = T.tDark, [r1, g1, b1] = T.tLight, PL = S / 6;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let v;
+    if (T.tex === 'wood') {               // доски, годовые кольца, волокна
+      const pl = Math.floor(y / PL), py = y % PL;
+      const n = vnoise(x * .006 + pl * 13, y * .03) * 1.3 + vnoise(x * .03, y * .11) * .45;
+      const ring = Math.abs(Math.sin((y * .075 + n * 4.2 + pl * 1.7) * PI));
+      v = .28 + (ring ** .7) * .42 + hash(x >> 3, y) * .14 + hash(x >> 5, y >> 1) * .1 + (hash(pl, 3) - .5) * .2;
+      if (py < 2) v *= .45; else if (py < 4) v *= .8;
+    } else if (T.tex === 'velvet') {      // ворс и «примятые» полосы
+      v = .45 + (vnoise(x * .012, y * .05) - .5) * .5 + (hash(x, y) - .5) * .16 + (vnoise(x * .05, y * .008) - .5) * .2;
+    } else {                              // неоновый резиновый коврик
+      v = .4 + (vnoise(x * .02, y * .02) - .5) * .3 + (hash(x, y) - .5) * .22;
+    }
+    v = clamp(v, 0, 1);
+    const i = (y * S + x) * 4;
+    d[i] = r0 + (r1 - r0) * v; d[i + 1] = g0 + (g1 - g0) * v; d[i + 2] = b0 + (b1 - b0) * v; d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
+function buildStatic() {
+  const T = TH(), w = V.w, h = V.h, g = bgx;
+  bg.width = ov.width = cv.width; bg.height = ov.height = cv.height;
+  g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  const yF = V.hY + CAM_H * V.F / DFAR, yN = V.hY + CAM_H * V.F / DNEAR, row = V.hY + CAM_H * V.F / D0;
+  V.row = row;
+  const sc = V.u / 170;
+
+  let gr = g.createLinearGradient(0, 0, 0, yF);
+  gr.addColorStop(0, T.wall[1]); gr.addColorStop(1, T.wall[0]);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+
+  const R = mulberry(11);                 // боке — далёкие огни ярмарки
+  for (let i = 0; i < 30; i++) {
+    const x = R() * w, y = R() * yF, r = (10 + R() * 34) * Math.max(sc, .6), c = T.bulbs[i % T.bulbs.length];
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, hexA(c, .18)); rg.addColorStop(.75, hexA(c, .06)); rg.addColorStop(1, hexA(c, 0));
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+
+  if (T.sign && yF > 70) {                // неоновая вывеска
+    const word = t('sign'), fs = Math.min(yF * .3, w * .075);
+    g.save();
+    g.font = `800 ${fs}px Unbounded, Manrope, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const sy = yF * .6;
+    g.lineJoin = 'round'; g.strokeStyle = '#ff4fd8'; g.shadowColor = '#ff4fd8';
+    g.lineWidth = Math.max(2, fs * .07); g.shadowBlur = fs * .6; g.strokeText(word, V.cx, sy);
+    g.shadowBlur = fs * .2; g.strokeText(word, V.cx, sy);
+    g.shadowBlur = 0; g.lineWidth = Math.max(1, fs * .022); g.strokeStyle = '#ffe0f8'; g.strokeText(word, V.cx, sy);
+    g.restore();
+  }
+
+  const strings = T.sign ? [[.08, .14, .75]] : [[.07, .3, .7], [.2, .3, 1]];   // гирлянды
+  for (const [a, b, k] of strings) {
+    const y0 = yF * a, sag = yF * b, yAt = x => y0 + sag * 4 * (x / w) * (1 - x / w);
+    g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineWidth = 1.2; g.beginPath();
+    for (let x = 0; x <= w; x += 8) g.lineTo(x, yAt(x));
+    g.lineTo(w, yAt(w)); g.stroke();
+    const step = Math.max(26, w / 24) * k;
+    let j = 0;
+    for (let x = step * .5; x < w; x += step, j++) {
+      const y = yAt(x) + 5 * k, c = T.bulbs[j % T.bulbs.length], r = 16 * k * Math.max(sc, .6) + 6;
+      const rg = g.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, hexA(c, .55 * k)); rg.addColorStop(1, hexA(c, 0));
+      g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      g.fillStyle = c; g.beginPath(); g.arc(x, y, 2.6 * k + 1, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - .6, y - .6, 1.1 * k, 0, TAU); g.fill();
+    }
+  }
+
+  if (!texCache[theme]) texCache[theme] = makeTex(T);   // столешница в перспективе построчно
+  const tex = texCache[theme], th = tex.height, rows = Math.ceil((yN - yF) * V.dpr);
+  for (let i = 0; i <= rows; i++) {
+    const y = yF + i / V.dpr, d = CAM_H * V.F / (y - V.hY + .5 / V.dpr);
+    const v = clamp((DFAR - d) / (DFAR - DNEAR), 0, .999) * th, half = TW * V.F / d;
+    g.drawImage(tex, 0, v | 0, tex.width, 1, V.cx - half, y, half * 2, 1 / V.dpr + .5);
+  }
+  gr = g.createLinearGradient(0, yF, 0, yN);
+  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.35, 'rgba(0,0,0,.08)'); gr.addColorStop(.85, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)');
+  g.fillStyle = gr; g.fillRect(0, yF, w, yN - yF);
+  gr = g.createLinearGradient(0, yF - 18 * sc, 0, yF);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = gr; g.fillRect(0, yF - 18 * sc, w, 18 * sc);
+  g.save(); g.globalAlpha = .5; g.strokeStyle = T.lip; g.lineWidth = 1; g.beginPath(); g.moveTo(0, yF + .5); g.lineTo(w, yF + .5); g.stroke(); g.restore();
+
+  const px = V.cx - w * .08, rxp = Math.max(w * .55, V.u * 3.2), ryp = (yN - yF) * .6;   // пятно лампы и луч
+  g.save(); g.globalCompositeOperation = 'lighter';
+  g.translate(px, row); g.scale(1, ryp / rxp);
+  gr = g.createRadialGradient(0, 0, 0, 0, 0, rxp);
+  gr.addColorStop(0, `rgba(${T.pool},${T.poolA})`); gr.addColorStop(.5, `rgba(${T.pool},${T.poolA * .4})`); gr.addColorStop(1, `rgba(${T.pool},0)`);
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rxp, 0, TAU); g.fill();
+  g.restore();
+  const bx = V.cx - w * .42;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  gr = g.createLinearGradient(bx, 0, px, row);
+  gr.addColorStop(0, `rgba(${T.pool},.1)`); gr.addColorStop(1, `rgba(${T.pool},0)`);
+  g.fillStyle = gr; g.beginPath();
+  g.moveTo(bx - 14, 0); g.lineTo(bx + 30, 0); g.lineTo(px + rxp * .55, row); g.lineTo(px - rxp * .6, row); g.closePath(); g.fill();
+  g.restore();
+  V.beam = { bx, px, row, rxp };
+
+  const thk = Math.max(8, .22 * V.F / DNEAR);          // передний торец и пол
+  gr = g.createLinearGradient(0, yN, 0, yN + thk);
+  gr.addColorStop(0, T.edge[0]); gr.addColorStop(1, T.edge[1]);
+  g.fillStyle = gr; g.fillRect(0, yN, w, thk);
+  gr = g.createLinearGradient(0, yN + thk, 0, Math.max(h, yN + thk + 1));
+  gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, T.wall[1]);
+  g.fillStyle = gr; g.fillRect(0, yN + thk, w, Math.max(0, h - yN - thk));
+  g.save(); g.strokeStyle = T.lip; g.lineWidth = T.sign ? 2 : 1.5;
+  if (T.sign) { g.shadowColor = '#ff4fd8'; g.shadowBlur = 16; }
+  g.beginPath(); g.moveTo(0, yN); g.lineTo(w, yN); g.stroke(); g.restore();
+
+  const o = ovx;                          // виньетка и плёночное зерно
+  o.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); o.clearRect(0, 0, w, h);
+  const m = Math.max(w, h), vg = o.createRadialGradient(V.cx, row * .95, m * .2, V.cx, row * .95, m * .8);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)');
+  o.fillStyle = vg; o.fillRect(0, 0, w, h);
+  o.globalAlpha = .045; o.fillStyle = o.createPattern(grain, 'repeat'); o.fillRect(0, 0, w, h); o.globalAlpha = 1;
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  V.w = w; V.h = h; V.dpr = dpr;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const span = (N - 1) * SLOT + 2 * CUP_R;
+  V.u = Math.min(w / (span * (w < 560 ? 1.13 : 1.22)), h / 3.3); V.F = V.u * D0; V.cx = w / 2;
+  V.hY = h * (w < 560 ? .6 : .64) - CAM_H * V.u;
+  buildStatic();
+}
+
+/* ================= ЧАСТИЦЫ ================= */
+const parts = [];
+const addP = o => { if (parts.length < 650) parts.push(o); };
+const motes = Array.from({ length: RM ? 0 : 26 }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random(), ph: Math.random() * TAU }));
+
+function dust(c) {                       // пыль/искры из-под края при резком движении
+  const T = TH(), p = P(c.x, c.z, 0), s = p.s / 170, k = foreK(0, p.d), side = Math.sign(c.vx) || 1;
+  const a = Math.random() * TAU, ex = Math.cos(a) * CUP_R * p.s, ey = Math.sin(a) * CUP_R * p.s * k, sp = T.spark;
+  addP({
+    k: sp ? 'spark' : 'dust', x: p.x + ex - side * CUP_R * p.s * .35, y: p.y + ey,
+    vx: (-side * (30 + Math.random() * 70) + ex * .8) * s, vy: -(15 + Math.random() * (sp ? 170 : 45)) * s,
+    gr: sp ? 560 * s : -8 * s, dr: sp ? 1.2 : 2.6, life: 0, max: sp ? .3 + Math.random() * .3 : .6 + Math.random() * .6,
+    r: (sp ? 1.4 : 1.2 + Math.random() * 2.2) * Math.max(.7, s * 1.3), col: T.part[Math.random() * T.part.length | 0]
+  });
+}
+function dustRing(c, n) {                // облачко при ударе о стол
+  const T = TH(), p = P(c.x, c.z, 0), s = p.s / 170, k = foreK(0, p.d);
+  for (let i = 0; i < n; i++) {
+    const a = TAU * i / n + Math.random() * .4, cx = Math.cos(a), cy = Math.sin(a);
+    addP({
+      k: T.spark ? 'spark' : 'dust', x: p.x + cx * CUP_R * p.s, y: p.y + cy * CUP_R * p.s * k,
+      vx: cx * (70 + Math.random() * 60) * s, vy: (cy * 30 - 25 - Math.random() * 30) * s,
+      gr: T.spark ? 420 * s : -6 * s, dr: 3, life: 0, max: .45 + Math.random() * .45,
+      r: (1.2 + Math.random() * 2) * Math.max(.7, s * 1.3), col: T.part[i % T.part.length]
+    });
+  }
+}
+function confetti(x, y) {
+  const T = TH(), n = RM ? 40 : 150, s = V.u / 170 + .3;
+  for (let i = 0; i < n; i++) {
+    const a = -PI / 2 + (Math.random() - .5) * 2.2, v = (300 + Math.random() * 520) * s;
+    addP({
+      k: 'conf', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gr: 780 * s, dr: 1.6, life: 0, max: 1.8 + Math.random() * 1.2,
+      w: 5 + Math.random() * 6, h: 3 + Math.random() * 3, rot: Math.random() * TAU, vr: (Math.random() - .5) * 14,
+      fl: Math.random() * TAU, vf: 6 + Math.random() * 10, col: T.conf[i % T.conf.length]
+    });
+  }
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * TAU, v = (160 + Math.random() * 260) * s;
+    addP({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gr: 200 * s, dr: 2, life: 0, max: .5 + Math.random() * .4, r: 1.8, col: T.conf[i % T.conf.length] });
+  }
+}
+function stepParts(g) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life += g;
+    if (p.life >= p.max) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+    const d = Math.max(0, 1 - p.dr * g);
+    p.vx *= d; p.vy = p.vy * d + p.gr * g; p.x += p.vx * g; p.y += p.vy * g;
+    if (p.k === 'conf') { p.rot += p.vr * g; p.fl += p.vf * g; }
+  }
+}
+
+/* ================= ОТРИСОВКА ================= */
+function drawMotes(g, T) {
+  const B = V.beam; if (!B || !motes.length) return;
+  g.fillStyle = `rgb(${T.pool})`;
+  for (const m of motes) {
+    const yy = m.y, x = lerp(B.bx + 8, B.px, yy) + (m.x - .5) * lerp(40, B.rxp * .9, yy) + Math.sin(m.ph) * 6, y = yy * B.row;
+    g.globalAlpha = .08 + .22 * Math.max(0, Math.sin(m.ph * 1.7));
+    g.beginPath(); g.arc(x, y, m.s * 1.1, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+function softEllipse(g, x, y, r, k, a, inner = .15) {
+  g.save(); g.translate(x, y); g.scale(1, k);
+  const gr = g.createRadialGradient(0, 0, r * inner, 0, 0, r);
+  gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore();
+}
+function cupShadow(g, c) {
+  const L = c.lift + c.hl * .05, p = P(c.x + .16 + L * .55, c.z - .06 - L * .3, 0);
+  softEllipse(g, p.x, p.y, CUP_R * p.s * (1.15 + L * .9), foreK(0, p.d), .5 / (1 + L * 2.6));
+  const ao = clamp(1 - L * 6, 0, 1);    // контактная тень у самого края
+  if (ao > .01) { const q = P(c.x, c.z, 0); softEllipse(g, q.x, q.y, CUP_R * q.s * 1.18, foreK(0, q.d), .6 * ao, .68); }
+}
+function ballShadow(g, T) {
+  const b = ballPos(), p = P(b.x, b.z, 0), k = foreK(0, p.d), r = BALL_R * p.s;
+  softEllipse(g, p.x + r * .25, p.y, r * (1.1 + b.y * 4), k, .6 / (1 + b.y * 9), 0);
+  const open = ball.mode === 'free' || cups[ball.cupId].lift > .3 || xray;   // неоновый свет — только если шар открыт
+  if (T.ball === 'neon' && open) {
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(p.x, p.y); g.scale(1, k); g.globalAlpha = .55;
+    g.drawImage(glow, -r * 5, -r * 5, r * 10, r * 10); g.restore();
+  }
+}
+
+/* Стакан — настоящий усечённый конус в 3D. Мир: x вправо, y вверх, w к зрителю (w = z·ZD).
+   tip наклоняет ось назад (раструб поворачивается к зрителю), tilt+rot — крен в плоскости экрана.
+   Видна либо крышка-донышко, либо раструб — по тому, куда смотрит нормаль относительно камеры. */
+const CAMW = [0, CAM_H, D0];
+const NS = 40, SLOPE = (CUP_R - CUP_TR) / CUP_H;
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function hull2(pts) {                   // выпуклая оболочка (монотонная цепь)
+  const q = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of q) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = q.length - 1; i >= 0; i--) { const p = q[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+const polyPath = pts => { const P2 = new Path2D(); pts.forEach((p, i) => i ? P2.lineTo(p[0], p[1]) : P2.moveTo(p[0], p[1])); P2.closePath(); return P2; };
+function cupGeo(c) {
+  const L = c.lift + (c.hl || 0) * .05, th = (c.tip || 0) * 1.25, ro = (c.tilt || 0) + (c.rot || 0);
+  const ct = Math.cos(th), st = Math.sin(th), cr = Math.cos(ro), sr = Math.sin(ro);
+  const rz = (x, y, w) => [x * cr + y * sr, -x * sr + y * cr, w];
+  const u = rz(0, ct, -st), e1 = rz(1, 0, 0), e2 = rz(0, st, ct);
+  const B = [c.x, L, c.z * ZD], T = [B[0] + u[0] * CUP_H, B[1] + u[1] * CUP_H, B[2] + u[2] * CUP_H];
+  const pr = q => P(q[0], q[2] / ZD, q[1]);
+  // кольцо: точки экрана и видимость боковой поверхности в каждой точке
+  const ring = (f, r) => {
+    const C0 = [B[0] + u[0] * CUP_H * f, B[1] + u[1] * CUP_H * f, B[2] + u[2] * CUP_H * f], pts = [], vis = [];
+    for (let i = 0; i < NS; i++) {
+      const a = TAU * i / NS, ca = Math.cos(a), sa = Math.sin(a);
+      const rho = [ca * e1[0] + sa * e2[0], ca * e1[1] + sa * e2[1], ca * e1[2] + sa * e2[2]];
+      const W = [C0[0] + r * rho[0], C0[1] + r * rho[1], C0[2] + r * rho[2]], q = pr(W);
+      const n = [rho[0] + u[0] * SLOPE, rho[1] + u[1] * SLOPE, rho[2] + u[2] * SLOPE];
+      pts.push([q.x, q.y]); vis.push(dot3(n, [CAMW[0] - W[0], CAMW[1] - W[1], CAMW[2] - W[2]]) > 0);
+    }
+    return { pts, vis };
+  };
+  const base = ring(0, CUP_R), top = ring(1, CUP_TR), B2 = pr(B), T2 = pr(T);
+  const hp = hull2(base.pts.concat(top.pts));
+  return {
+    u, e1, e2, B, T, B2, T2, base, top, ring, hullPts: hp, path: polyPath(hp), s: B2.s, sT: T2.s,
+    capVis: dot3(u, [CAMW[0] - T[0], CAMW[1] - T[1], CAMW[2] - T[2]]) > 0,
+    mouthVis: dot3(u, [CAMW[0] - B[0], CAMW[1] - B[1], CAMW[2] - B[2]]) < 0
+  };
+}
+function strokeVisible(g, rg, dy = 0) {   // обвести только видимую часть кольца
+  g.beginPath();
+  for (let i = 0; i <= NS; i++) {
+    const a = i % NS, b = (i + 1) % NS;
+    if (rg.vis[a] && rg.vis[b]) { if (i === 0 || !rg.vis[(i - 1 + NS) % NS]) g.moveTo(rg.pts[a][0], rg.pts[a][1] + dy); g.lineTo(rg.pts[b][0], rg.pts[b][1] + dy); }
+  }
+  g.stroke();
+}
+function inHull(pts, x, y) {
+  let sgn = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (c !== 0) { if (sgn && Math.sign(c) !== sgn) return false; sgn = Math.sign(c); }
+  }
+  return true;
+}
+
+function drawCup(g, c, T) {
+  const G = cupGeo(c), C = T.cup, s = G.s;
+  if (c.sp > 7 && c.lift < .05 && !xray && !RM) {          // шлейф движения на большой скорости
+    const k = Math.min(.012, .55 / (3 * c.sp)), a = Math.min(1, (c.sp - 7) / 12);
+    for (let j = 3; j >= 1; j--) {
+      const gp = cupGeo({ ...c, x: c.x - c.vx * k * j, z: c.z - c.vz * k * j, hl: 0, rot: 0 });
+      g.fillStyle = hexA(C.m, .2 * a * (4 - j) / 3); g.fill(gp.path);
+    }
+  }
+  g.save();
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (c.hl > .02) {                     // подсветка при наведении
+    g.strokeStyle = hexA(ACC, .22 * c.hl); g.lineWidth = 12; g.stroke(G.path);
+    g.strokeStyle = hexA(ACC, .85 * c.hl); g.lineWidth = 2.5; g.stroke(G.path);
+  }
+  if (xray) g.globalAlpha = .28;
+  // корпус: градиент поперёк оси (свет слева), затем вдоль оси (сверху светлее, у края темнее)
+  const ax = G.T2.x - G.B2.x, ay = G.T2.y - G.B2.y, al = Math.hypot(ax, ay) || 1, nx = -ay / al, ny = ax / al;
+  let m0 = 1e9, m1 = -1e9;
+  for (const p of G.hullPts) { const m = (p[0] - G.B2.x) * nx + (p[1] - G.B2.y) * ny; m0 = Math.min(m0, m); m1 = Math.max(m1, m); }
+  let gr = g.createLinearGradient(G.B2.x + nx * m0, G.B2.y + ny * m0, G.B2.x + nx * m1, G.B2.y + ny * m1);
+  gr.addColorStop(0, C.d); gr.addColorStop(.14, C.m); gr.addColorStop(.29, C.l); gr.addColorStop(.35, C.h);
+  gr.addColorStop(.42, C.l); gr.addColorStop(.7, C.m); gr.addColorStop(.93, C.d); gr.addColorStop(1, C.edge);
+  g.fillStyle = gr; g.fill(G.path);
+  gr = g.createLinearGradient(G.T2.x, G.T2.y, G.B2.x - ax * .25, G.B2.y - ay * .25);
+  gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)');
+  g.fillStyle = gr; g.fill(G.path);
+  // декоративные пояски — только видимая сторона
+  for (const f of [.2, .62]) {
+    const rg = G.ring(f, lerp(CUP_R, CUP_TR, f));
+    g.lineWidth = Math.max(1, s * .03); g.strokeStyle = 'rgba(0,0,0,.38)'; strokeVisible(g, rg, s * .012);
+    g.lineWidth = Math.max(.8, s * .016); g.strokeStyle = C.ring; strokeVisible(g, rg, -s * .008);
+  }
+  // блик — полоса на освещённой стороне (слева-спереди)
+  const ah = Math.round(NS * .335) % NS, a0 = (ah + NS - 1) % NS, a1 = (ah + 1) % NS;
+  if (G.base.vis[ah] && G.top.vis[ah]) {
+    gr = g.createLinearGradient(G.T2.x, G.T2.y, G.B2.x, G.B2.y);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.3, 'rgba(255,255,255,.38)'); gr.addColorStop(1, 'rgba(255,255,255,.04)');
+    g.fillStyle = gr;
+    g.fill(polyPath([G.base.pts[a0], G.top.pts[a0], G.top.pts[a1], G.base.pts[a1]].map((p, i) => i < 2 ? p : [lerp(p[0], (i === 2 ? G.top : G.base).pts[ah][0], .55), lerp(p[1], (i === 2 ? G.top : G.base).pts[ah][1], .55)])));
+  }
+  if (G.mouthVis) {                     // раструб к зрителю: видно внутреннюю тьму, донышко скрыто
+    const bp = polyPath(G.base.pts), r = CUP_R * s;
+    gr = g.createRadialGradient(G.B2.x + ax * .22, G.B2.y + ay * .22, 0, G.B2.x, G.B2.y, r * 1.05);
+    gr.addColorStop(0, C.inner); gr.addColorStop(.72, C.inner2); gr.addColorStop(1, C.m);
+    g.fillStyle = gr; g.fill(bp);
+    g.strokeStyle = C.l; g.lineWidth = Math.max(1.5, s * .045); g.stroke(bp);
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(1, s * .02);
+    g.stroke(polyPath(G.base.pts.map(p => [G.B2.x + (p[0] - G.B2.x) * .9, G.B2.y + (p[1] - G.B2.y) * .9])));
+  } else {                              // кромка снизу — видимая половина
+    gr = g.createLinearGradient(G.B2.x + nx * m0, G.B2.y + ny * m0, G.B2.x + nx * m1, G.B2.y + ny * m1);
+    gr.addColorStop(0, C.d); gr.addColorStop(.32, C.l); gr.addColorStop(1, C.d);
+    g.strokeStyle = gr; g.lineWidth = Math.max(2, s * .06); strokeVisible(g, G.base, -s * .02);
+  }
+  if (G.capVis) {                       // донышко сверху — только когда оно обращено к камере
+    const tp = polyPath(G.top.pts), rt = CUP_TR * G.sT;
+    gr = g.createRadialGradient(G.T2.x - rt * .35, G.T2.y - rt * .15, 0, G.T2.x, G.T2.y, rt * 1.1);
+    gr.addColorStop(0, C.cap[0]); gr.addColorStop(1, C.cap[1]);
+    g.fillStyle = gr; g.fill(tp);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.28)';
+    g.stroke(polyPath(G.top.pts.map(p => [G.T2.x + (p[0] - G.T2.x) * .6, G.T2.y + (p[1] - G.T2.y) * .6])));
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.stroke(tp);
+  }
+  g.restore();
+  if (xray) { g.save(); g.setLineDash([5, 4]); g.strokeStyle = 'rgba(160,240,255,.85)'; g.lineWidth = 1.3; g.stroke(G.path); g.restore(); }
+}
+
+function drawCard(g, c, T) {            // карточка-«домик» с именем, стоит под стаканом
+  const K = T.card, b = P(c.kx, c.kz, c.ky), tp = P(c.kx, c.kz - .1, c.ky + CARD_H);
+  const hw = CARD_W / 2 * b.s, thw = CARD_W / 2 * tp.s, H = b.y - tp.y;
+  softEllipse(g, b.x + hw * .1, P(c.kx, c.kz, 0).y, hw * 1.1, .22, .45 / (1 + c.ky * 6), .2);
+  g.save();
+  if (c.lift < .05) { const q = P(c.x, c.z, 0); g.translate(q.x, q.y); g.rotate(c.tilt + c.rot); g.translate(-q.x, -q.y); }
+  const face = new Path2D();
+  face.moveTo(b.x - hw, b.y); face.lineTo(b.x + hw, b.y); face.lineTo(tp.x + thw, tp.y); face.lineTo(tp.x - thw, tp.y); face.closePath();
+  if (c.glow > .02) {
+    g.lineJoin = 'round';
+    g.strokeStyle = hexA(ACC, .3 * c.glow); g.lineWidth = 10; g.stroke(face);
+  }
+  let gr = g.createLinearGradient(b.x - hw, tp.y, b.x + hw, b.y);
+  gr.addColorStop(0, K.p0); gr.addColorStop(1, K.p1);
+  g.fillStyle = gr; g.fill(face);
+  g.fillStyle = 'rgba(0,0,0,.16)';      // сгиб «домика» сверху
+  g.beginPath(); g.moveTo(tp.x - thw, tp.y); g.lineTo(tp.x + thw, tp.y); g.lineTo(tp.x + thw * .97, tp.y + H * .06); g.lineTo(tp.x - thw * .97, tp.y + H * .06); g.closePath(); g.fill();
+  g.strokeStyle = c.glow > .02 ? hexA(ACC, .5 + .5 * c.glow) : K.edge; g.lineWidth = Math.max(1, b.s * .012 + c.glow * 1.5); g.stroke(face);
+  const { main, sub } = splitName(c.name), cx = (b.x + tp.x) / 2, cy = (b.y + tp.y) / 2, maxW = (hw + thw) * .84;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let f = H * (sub ? .36 : .46);
+  g.font = `800 ${f}px Manrope, sans-serif`;
+  const mw = g.measureText(main).width; if (mw > maxW) f *= maxW / mw;
+  c.fontPx = f;
+  if (f >= 6) {
+    g.fillStyle = K.ink; g.font = `800 ${f}px Manrope, sans-serif`;
+    g.fillText(main, cx, cy + (sub ? H * .15 : 0));
+    if (sub) {
+      let fs = Math.min(f * .74, H * .26); g.font = `600 ${fs}px Manrope, sans-serif`;
+      const sw = g.measureText(sub).width; if (sw > maxW) { fs *= maxW / sw; g.font = `600 ${fs}px Manrope, sans-serif`; }
+      g.fillStyle = K.sub; g.fillText(sub, cx, cy - H * .2);
+    }
+  }
+  g.restore();
+}
+
+function drawPills(g) {                 // читаемые подписи, когда карточка мелкая (телефон)
+  if (mode !== 'names') return;
+  for (const c of cups) {
+    if (!c.name || c.fontPx >= 12 || !(c.lift > .3 || xray)) continue;
+    const { main, sub } = splitName(c.name), b = P(c.kx, c.kz, 0), lim = Math.max(30, SLOT * b.s * .96 - 10);
+    let fm = 13;
+    g.font = `800 ${fm}px Manrope, sans-serif`;
+    let w = Math.max(g.measureText(main).width, (g.font = `600 ${fm}px Manrope, sans-serif`, g.measureText(sub).width));
+    if (w > lim) { fm = Math.max(10, fm * lim / w); w = lim; }
+    const pw = w + 10, ph = sub ? fm * 2.35 : fm * 1.5, x = b.x - pw / 2, y = b.y + 6;
+    g.fillStyle = 'rgba(0,0,0,.72)'; g.strokeStyle = c.glow > .02 ? hexA(ACC, .9) : 'rgba(255,255,255,.18)'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect ? g.roundRect(x, y, pw, ph, 7) : g.rect(x, y, pw, ph); g.fill(); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (sub) { g.font = `600 ${fm}px Manrope, sans-serif`; g.fillStyle = '#cfc3b4'; g.fillText(sub, b.x, y + ph * .3); }
+    g.font = `800 ${fm}px Manrope, sans-serif`; g.fillStyle = c.glow > .02 ? ACC : '#fff';
+    g.fillText(main, b.x, y + (sub ? ph * .72 : ph / 2));
+  }
+}
+
+function drawBall(g, T) {
+  const b = ballPos(), p = P(b.x, b.z, b.y + BALL_R), r = BALL_R * p.s, x = p.x, y = p.y;
+  if (T.ball === 'neon') g.drawImage(glow, x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8);
+  let gr;
+  if (T.ball === 'metal') {
+    gr = g.createLinearGradient(x, y - r, x, y + r);
+    gr.addColorStop(0, '#f5f8fc'); gr.addColorStop(.38, '#aab4c2'); gr.addColorStop(.5, '#3d4552'); gr.addColorStop(.6, '#8a4a52'); gr.addColorStop(1, '#2b0b12');
+  } else if (T.ball === 'neon') {
+    gr = g.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#c6ffff'); gr.addColorStop(.75, '#2ff3ff'); gr.addColorStop(1, '#0b6f7c');
+  } else {
+    gr = g.createRadialGradient(x - r * .38, y - r * .42, r * .04, x, y, r * 1.02);
+    gr.addColorStop(0, '#fffef9'); gr.addColorStop(.45, '#f3e8cf'); gr.addColorStop(.82, '#cdb68d'); gr.addColorStop(1, '#8b7350');
+  }
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  const a = ((ball.rot % TAU) + TAU) % TAU, cs = Math.cos(a);   // метка вращения
+  if (cs > 0) {
+    g.fillStyle = T.ball === 'ivory' ? 'rgba(190,60,40,.85)' : T.ball === 'neon' ? 'rgba(255,79,216,.9)' : 'rgba(255,255,255,.35)';
+    g.beginPath(); g.ellipse(x + Math.sin(a) * r * .6, y + r * .15, r * .17 * cs + .3, r * .17, 0, 0, TAU); g.fill();
+  }
+  const sx = x - r * .38, sy = y - r * .42, sg = g.createRadialGradient(sx, sy, 0, sx, sy, r * .42);
+  sg.addColorStop(0, 'rgba(255,255,255,.95)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, r * .42, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, Math.max(.5, r - .5), PI * .1, PI * .6); g.stroke();
+}
+
+function drawParts(g) {
+  for (const p of parts) {
+    const a = 1 - p.life / p.max;
+    if (p.k === 'conf') {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.fl));
+      g.globalAlpha = Math.min(1, a * 2); g.fillStyle = p.col; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+    } else if (p.k === 'spark') {
+      g.globalAlpha = a; g.strokeStyle = p.col; g.lineWidth = p.r;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); g.stroke();
+    } else {
+      g.globalAlpha = a * .55; g.fillStyle = p.col;
+      g.beginPath(); g.arc(p.x, p.y, p.r * (1 + p.life * 1.5), 0, TAU); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+function drawDebug(g) {
+  g.font = '700 13px Manrope, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  const tg = tgtId();
+  for (const c of cups) {
+    const p = P(c.x, c.z, c.lift + CUP_H), has = c.id === tg;
+    g.fillStyle = has ? 'rgba(47,243,255,.95)' : 'rgba(255,255,255,.78)';
+    g.fillText(`ID ${c.id + 1}`, p.x, p.y - CUP_TR * p.s * .4 - 6);
+  }
+}
+
+function render() {
+  const T = TH(), g = ctx, w = V.w, h = V.h;
+  let sx = 0, sy = 0;
+  if (shake > .2) { sx = (Math.random() - .5) * shake; sy = (Math.random() - .5) * shake * .6; }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = T.wall[1]; g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(bg, sx * V.dpr, sy * V.dpr);
+  g.setTransform(V.dpr, 0, 0, V.dpr, sx * V.dpr, sy * V.dpr);
+  drawMotes(g, T);
+  for (const c of cups) cupShadow(g, c);
+  if (mode === 'ball') ballShadow(g, T);
+  // сортировка по глубине: дальние раньше — корректное перекрытие
+  const list = [];
+  for (const c of cups) {
+    list.push({ z: c.z, f: () => drawCup(g, c, T) });
+    if (mode === 'names' && c.name) list.push({ z: c.kz - .002, f: () => drawCard(g, c, T) });
+  }
+  if (mode === 'ball') list.push({ z: (ball.mode === 'cup' ? cups[ball.cupId].z : ball.z) - .001, f: () => drawBall(g, T) });
+  list.sort((a, b) => a.z - b.z);
+  for (const o of list) o.f();
+  drawPills(g);
+  drawParts(g);
+  if (xray) drawDebug(g);
+  if (flash > .01) {
+    const fg = g.createRadialGradient(flashX, flashY, 0, flashX, flashY, Math.max(w, h) * .9);
+    fg.addColorStop(0, `rgba(255,250,235,${flash})`); fg.addColorStop(1, 'rgba(255,250,235,0)');
+    g.fillStyle = fg; g.fillRect(-20, -20, w + 40, h + 40);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(ov, 0, 0);
+}
+
+/* ================= ФИЗИКА КАДРА ================= */
+function physics(g, dt) {
+  let scrape = 0, maxSp = 0;
+  for (const c of cups) {
+    if (g > 1e-6) {
+      const vx = (c.x - c.px) / g, vz = (c.z - c.pz) / g, ax = (vx - c.vx) / g;
+      c.ax += (ax - c.ax) * Math.min(1, g * 25);
+      c.vx = vx; c.vz = vz;
+    }
+    c.px = c.x; c.pz = c.z;
+    c.sp = Math.hypot(c.vx, c.vz * ZD);
+    const hov = state === 'GUESSING' && hover === c.id;
+    // наклон: верх ведёт по скорости, инерция по ускорению; пружина с недодемпфированием
+    let tgt = clamp(c.vx * .045 - c.ax * .0032, -.26, .26) * (c.lift < .1 ? 1 : .4);
+    if (hov) tgt += Math.sin(time * 10) * .04;
+    c.tv += ((tgt - c.tilt) * 240 - c.tv * 13) * g;
+    c.tilt += c.tv * g;
+    c.hl += ((hov ? 1 : 0) - c.hl) * Math.min(1, dt * 12);
+    c.glow += ((glowId === c.id ? 1 : 0) - c.glow) * Math.min(1, dt * 8);
+    if (c.lift < .03) { c.kx = c.x; c.kz = c.z; }       // карточка едет вместе с накрывшим её стаканом
+    if (c.lift < .05) {
+      scrape += c.sp; maxSp = Math.max(maxSp, c.sp);
+      if (c.sp > 2.9) { c.em += Math.min((c.sp - 2.9) * g * 30, 4); while (c.em >= 1) { c.em--; dust(c); } }
+    }
+  }
+  let roll = 0;
+  if (mode === 'ball' && (ball.mode === 'free' || ball.cupId >= 0)) {
+    const bp = ballPos(), dx = bp.x - ball.lx;
+    ball.rot += dx / BALL_R; ball.lx = bp.x;
+    roll = ball.mode === 'free' && ball.y < .02 && g > 1e-6 ? Math.abs(dx) / g : 0;
+  }
+  A.loops(scrape / 5, roll / 3);
+  stepParts(g);
+  for (const m of motes) { m.y -= dt * .018 * m.s; m.ph += dt * .8; if (m.y < 0) m.y = 1; }
+  shake *= Math.exp(-dt * 7); flash *= Math.exp(-dt * 4.5);
+  gaugeV += (maxSp - gaugeV) * Math.min(1, dt * 6);
+}
+
+const gBar = $('gBar');
+function frame(now) {
+  const dt = Math.min(Math.max((now - last) / 1000, 0), .05); last = now;
+  const g = dt * clock.scale; time += g;
+  stepTweens(g);
+  physics(g, dt);
+  render();
+  gBar.style.width = (clamp(Math.log1p(gaugeV) / Math.log1p(60), 0, 1) * 100).toFixed(1) + '%';
+  requestAnimationFrame(frame);
+}
+
+/* ================= ХОДЫ И АНИМАЦИИ ================= */
+async function runMove(m) {
+  await tween(m.dur, (e, p) => {
+    for (const k of m.parts) { const c = cups[k.id], q = pathAt(m, k, p); c.x = q.x; c.z = q.z; }
+  }, E.lin, true);
+  for (const k of m.parts) { const c = cups[k.id]; c.slot = k.to; c.x = SX(k.to); c.z = 0; }
+}
+async function playPlan(plan) {
+  for (let i = 0; i < plan.length; i++) {
+    const m = plan[i], nx = plan[i + 1], runs = [runMove(m)];
+    if (nx && nx.lead) { await wait(m.dur * nx.lead, true); runs.push(runMove(nx)); i++; }   // наложение ходов
+    await Promise.all(runs);
+    if (plan[i].pause > 0) await wait(plan[i].pause, true);
+  }
+}
+// перемотка к стартовой расстановке: чётно-нечётная сортировка параллельными обменами соседей
+async function rewind(start) {
+  const arr = []; cups.forEach(c => { arr[c.slot] = c.id; });
+  for (let ph = 0; ph <= N; ph++) {
+    const m = { type: 'arc', parts: [], dur: .42, pause: 0 };
+    for (let i = ph % 2; i < N - 1; i += 2) {
+      const a = arr[i], b = arr[i + 1];
+      if (start[a] > start[b]) {
+        m.parts.push({ id: a, from: i, to: i + 1, zA: .7, w: 0, pk: 'sin' }, { id: b, from: i + 1, to: i, zA: -.7, w: 0, pk: 'sin' });
+        arr[i] = b; arr[i + 1] = a;
+      }
+    }
+    if (m.parts.length) await runMove(m);
+  }
+}
+
+function liftTo(c, L, tip, dur, ez = E.outCubic) {
+  const l0 = c.lift, t0 = c.tip, z0 = c.z, r0 = c.rot, x0 = c.x, xs = SX(c.slot);
+  return tween(dur, e => { c.lift = lerp(l0, L, e); c.tip = lerp(t0, tip, e); c.z = lerp(z0, 0, e); c.rot = lerp(r0, 0, e); c.x = lerp(x0, xs, e); }, ez);
+}
+const liftAll = (list, dur = .45) => Promise.all(list.map((c, i) => wait(i * .06).then(() => liftTo(c, .78, .32, dur, E.outBack))));
+function dropCup(c, dur = .55) {
+  const l0 = c.lift, t0 = c.tip, z0 = c.z, r0 = c.rot;
+  let ph = 0;
+  return tween(dur, (e, p) => {
+    c.lift = l0 * drop(p); c.tip = t0 * clamp(1 - p * 1.7, 0, 1);
+    const q = 1 - E.outCubic(Math.min(1, p * 1.6)); c.z = z0 * q; c.rot = r0 * q;
+    const n = p < .62 ? 0 : p < .86 ? 1 : 2;
+    if (n > ph) { ph = n; if (l0 > .05) { A.thock(n === 1 ? 1 : .3); if (n === 1) dustRing(c, RM ? 6 : 16); } }
+  }, E.lin);
+}
+function pickCup(c, L = .86) {          // подъём по дуге: вверх, чуть назад, раструб к зрителю
+  A.whoosh();
+  const l0 = c.lift, t0 = c.tip, z0 = c.z, r0 = c.rot;
+  return tween(.62, (e, p) => {
+    const q = E.outCubic(p);
+    c.lift = lerp(l0, L, E.outBack(p)); c.tip = lerp(t0, .58, q); c.z = lerp(z0, -.18, q); c.rot = lerp(r0, -.09, q);
+  }, E.lin);
+}
+function rollBall(tx, tz) {
+  const x0 = ball.x, z0 = ball.z, dist = Math.hypot(tx - x0, tz - z0), n = 3 + Math.round(dist * 1.2);
+  let ph = 0;
+  ball.mode = 'free';
+  return tween(.55 + dist * .22, (e, p) => {
+    ball.x = lerp(x0, tx, e); ball.z = lerp(z0, tz, e);
+    ball.y = .22 * Math.exp(-3.2 * p) * Math.abs(Math.sin(PI * p * n));
+    const k = Math.floor(p * n);
+    if (k > ph && p < 1) { ph = k; A.tick(Math.exp(-3 * p)); }
+  }, E.outCubic);
+}
+function hop() {
+  let ph = 0;
+  return tween(.6, (e, p) => {
+    ball.y = p < .62 ? .4 * Math.sin(PI * p / .62) : .07 * Math.sin(PI * (p - .62) / .38);
+    const n = p < .62 ? 0 : p < 1 ? 1 : 2;
+    if (n > ph) { ph = n; A.tick(n === 1 ? 1 : .4); }
+  }, E.lin);
+}
+function cardHop(c) {
+  let ph = 0;
+  return tween(.6, (e, p) => {
+    c.ky = p < .62 ? .3 * Math.sin(PI * p / .62) : .05 * Math.sin(PI * (p - .62) / .38);
+    const n = p < .62 ? 0 : p < 1 ? 1 : 2;
+    if (n > ph) { ph = n; A.tick(n === 1 ? 1 : .4); }
+  }, E.lin);
+}
+
+/* ================= МАШИНА СОСТОЯНИЙ И РАУНД ================= */
+function go(s) {
+  if (!NEXT[state].includes(s)) { console.warn('Недопустимый переход', state, '→', s); return false; }
+  state = s; syncUI(); return true;
+}
+async function seq(fn) {
+  if (busy) return;
+  busy = true; syncUI();
+  try { await fn(); } catch (err) { console.error(err); }
+  busy = false; syncUI();
+}
+let msgNow = null;                      // сообщение хранится как функция, чтобы перерисовать при смене языка
+function say(cls, fn) { msgNow = fn ? { cls, fn } : null; renderMsg(); }
+const sayK = (k, cls = '', ...a) => say(cls, () => t(k, ...a));
+function renderMsg() { const m = $('msg'); m.textContent = msgNow ? msgNow.fn() : ''; m.className = msgNow ? msgNow.cls : 'hide'; }
+
+const startRound = () => seq(async () => {
+  if (state !== 'IDLE' && state !== 'RESULT') return;
+  if (!go('REVEAL')) return;
+  const L = level, C = lvl(L);
+  if (mode === 'names' && sess.n >= SESSION) newSession();
+  round = { peeked: xray, level: L, targetId: -1, idx: sess.n, tName: '' };
+  glowId = -1; hover = -1; hud();
+  if (mode === 'names') sayK('partMsg', '', sess.n + 1, SESSION); else sayK('lvMsg', '', L, lvName(L));
+  A.whoosh(.8);
+  if (mode === 'ball') {
+    if (ball.mode === 'cup') freeBall();
+    await liftAll(cups);
+    await wait(.15);
+    const target = cups[Math.random() * N | 0];
+    sayK('watchBall');
+    await rollBall(target.x, 0);
+    ball.mode = 'cup'; ball.cupId = target.id; ball.y = 0;
+    await wait(.3);
+  } else {
+    await liftAll(cups);
+    await wait(.2);
+    round.tName = targetFor(round.idx);                       // за кем следим — по порядку списка
+    const tg = (cups.find(k => k.name === round.tName) || cups[0]).id;
+    round.targetId = lastTarget = tg; glowId = tg;
+    sayK('watchName', '', round.tName);
+    A.chime();
+    await cardHop(cups[tg]);
+    await wait(1);
+    glowId = -1;
+  }
+  await Promise.all(cups.map((c, i) => wait(i * .06).then(() => dropCup(c))));
+  await wait(.28);
+  round.seed = (Math.random() * 4294967296) >>> 0;
+  round.start = cups.map(c => c.slot);
+  if (mode === 'ball') round.ballCup = ball.cupId;
+  round.plan = makePlan(round.seed, L, round.start, cntMul);
+  go('SHUFFLING'); shufMul = spd; shCarry = 0;
+  if (mode === 'ball') say();
+  await playPlan(round.plan);
+  shufMul = 1; shCarry = 0;
+  go('GUESSING');
+  if (mode === 'ball') sayK('whereBall'); else sayK('whereName', '', cups[round.targetId].name);
+});
+
+const guess = c => seq(async () => {
+  if (state !== 'GUESSING') return;
+  go('RESULT'); hover = -1; cv.style.cursor = 'default';
+  if (mode === 'names') rigPick(c);
+  const tg = tgtId(), tc = cups[tg], win = c.id === tg;     // проверка строго по ID стакана
+  if (mode === 'ball') { say(); freeBall(); }
+  c.tv += 2.2;
+  await pickCup(c);
+  if (win) {
+    glowId = tg;
+    const p = mode === 'ball' ? P(ball.x, ball.z, BALL_R * 2) : P(c.kx, c.kz, CARD_H);
+    flash = RM ? .25 : .6; flashX = p.x; flashY = p.y;
+    confetti(p.x, p.y); A.win();
+    record(true, c);
+    await (mode === 'ball' ? hop() : cardHop(c));
+  } else {
+    shake = RM ? 0 : 15; A.lose();
+    record(false, c);
+    await wait(.45);
+    glowId = tg;
+    await pickCup(tc, .8);
+  }
+  if (mode === 'names') {
+    await wait(.35); A.whoosh(.6); await liftAll(cups.filter(k => k.lift < .3), .42);
+    if (sess.n >= SESSION) { await wait(.6); showSum(); }
+  }
+});
+
+function record(win, c) {
+  const nm = mode === 'names' ? cups[tgtId()].name : '';
+  if (mode === 'names') { sess.log.push({ t: round.tName, s: c.name, w: win }); sess.n++; }
+  if (round.peeked) { sayK(win ? 'peekWin' : 'peekLose', win ? 'win' : 'lose'); return; }
+  ST.total++;
+  if (win) {
+    ST.wins++; streak++;
+    const rec = streak > ST.best; if (rec) ST.best = streak;
+    const up = auto && level < 9; if (up) level++;
+    const s = streak, lv = level, key = rec && s > 1 ? 'winRec' : 'win';
+    say('win', () => t(key, s) + (up ? t('lvUp', lv) : ''));
+  } else {
+    streak = 0;
+    if (auto) level = Math.max(base, level - 1);
+    if (mode === 'ball') sayK('loseBall', 'lose'); else sayK('loseName', 'lose', nm);
+  }
+  save(); hud();
+}
+
+const replay = () => seq(async () => {
+  if (state !== 'RESULT' || !round || !round.plan) return;
+  go('REPLAY');
+  const wasX = xray, tg = tgtId(); xray = true; glowId = -1; syncUI();
+  sayK('rewind'); shufMul = 1;
+  await Promise.all(cups.map(c => c.lift > .01 ? dropCup(c, .45) : 0));
+  if (mode === 'ball') { ball.mode = 'cup'; ball.cupId = round.ballCup; ball.y = 0; }
+  await rewind(round.start);
+  await wait(.25);
+  sayK('replayRun');
+  if (mode === 'names') glowId = tg;
+  clock.scale = .25;
+  try { await playPlan(round.plan); } finally { clock.scale = 1; }
+  sayK('here');
+  glowId = tg;
+  if (mode === 'ball') freeBall();
+  await pickCup(cups[tg], .8);
+  xray = wasX;
+  if (mode === 'names') { await wait(.25); await liftAll(cups.filter(k => k.lift < .3), .42); }
+  go('RESULT');
+});
+
+// новая расстановка (смена режима или списка имён) — только вне раунда
+function setup() {
+  if (busy) return;
+  if (state === 'RESULT') go('IDLE');
+  if (state !== 'IDLE') return;
+  tweens.clear(); parts.length = 0;
+  makeCups(mode === 'ball' ? 3 : names.length);
+  if (mode === 'names') cups.forEach((c, i) => { c.name = names[i]; c.lift = .78; c.tip = .32; });
+  Object.assign(ball, { mode: 'free', cupId: -1, x: 0, z: .95, y: 0, lx: 0 });
+  round = null; hover = -1; glowId = -1; lastTarget = -1;
+  newSession();
+  resize();
+  sayK(mode === 'ball' ? 'idleBall' : 'idleNames');
+  applyLang();
+}
+
+/* ================= UI ================= */
+function hud() {
+  $('hStreak').textContent = streak; $('hBest').textContent = ST.best;
+  $('hLevel').textContent = level; $('hLvName').textContent = `${t('level')} · ${lvName(level)}`;
+  $('hAcc').textContent = `${ST.wins}/${ST.total}`;
+  $('hPct').textContent = ST.total ? Math.round(ST.wins / ST.total * 100) + '%' : '—';
+  $('vCnt').textContent = Math.max(3, Math.round((lvl(level).n + (N > 4 ? 2 : 0)) * cntMul));
+  const inRound = !['IDLE', 'RESULT', 'REPLAY'].includes(state);
+  $('cPart').hidden = mode !== 'names';
+  $('hPart').textContent = `${Math.min(sess.n + (inRound ? 1 : 0), SESSION)}/${SESSION}`;
+}
+const sumEl = $('sum');
+function renderSum() {                   // итоги серии: за кем следили и что открылось
+  const w = sess.log.filter(r => r.w).length;
+  $('sScore').textContent = t('sumScore', w, sess.log.length);
+  $('sList').replaceChildren(...sess.log.map((r, i) => {
+    const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'), em = document.createElement('em');
+    b.textContent = i + 1;
+    const l1 = document.createElement('small'), l2 = document.createElement('small');
+    l1.textContent = t('sumT') + ': '; l2.textContent = t('sumS') + ': ';
+    sp.append(l1, r.t, document.createElement('br'), l2, r.s);
+    em.className = r.w ? 'ok' : 'no'; em.textContent = t(r.w ? 'sumOk' : 'sumNo');
+    li.append(b, sp, em); return li;
+  }));
+}
+function showSum() { renderSum(); sumEl.hidden = false; $('sNew').focus(); }
+const closeSum = () => { sumEl.hidden = true; $('bStart').focus(); };
+$('sClose').addEventListener('click', closeSum);
+$('sNew').addEventListener('click', () => { newSession(); hud(); syncUI(); save(); closeSum(); });
+sumEl.addEventListener('click', e => { if (e.target === sumEl) closeSum(); });
+function syncUI() {
+  const free = !busy && (state === 'IDLE' || state === 'RESULT');
+  const bs = $('bStart'); bs.disabled = !free;
+  bs.textContent = t(mode === 'names' && sess.n >= SESSION ? 'newSeries' : state === 'IDLE' ? 'start' : 'again');
+  hud();
+  $('bReplay').disabled = !(free && state === 'RESULT' && round && round.plan);
+  const bx = $('bXray'); bx.setAttribute('aria-pressed', String(xray)); bx.disabled = state === 'REPLAY';
+  const so = $('bSound'); so.setAttribute('aria-pressed', String(A.on)); so.textContent = t(A.on ? 'soundOn' : 'soundOff');
+  for (const id of ['sLevel', 'sMode', 'bNames']) $(id).disabled = !free;
+  $('bNames').hidden = mode !== 'names';
+  $('sTheme').disabled = state === 'REPLAY';
+  const d = $('dbg'); d.hidden = !xray;
+  if (xray) {
+    const tg = tgtId();
+    d.textContent = `${t('xray')} · ${state}` + (tg >= 0 ? (mode === 'ball' ? t('dbgBall', tg + 1) : t('dbgName', cups[tg].name, tg + 1)) : '');
+  }
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  document.querySelectorAll('[data-a]').forEach(el => el.setAttribute('aria-label', t(el.dataset.a)));
+  $('bLang').textContent = t('lang'); $('bLang').lang = lang === 'kk' ? 'ru' : 'kk';
+  $('keys').textContent = t('keys', N);
+  for (const o of $('sLevel').options) o.textContent = t('lvOpt', +o.value, lvName(+o.value));
+  $('sMode').options[0].textContent = t('modeNames', names.length);
+  $('sMode').options[1].textContent = t('modeBall');
+  hud(); syncUI(); renderMsg(); buildStatic();
+  if (!sumEl.hidden) renderSum();
+}
+function setTheme(v) {
+  theme = THEMES[v] ? v : 'oak';
+  document.body.dataset.skin = theme;
+  ACC = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#f0c27b';
+  buildStatic(); save();
+}
+
+const KEY = 'arik-marik-sharik.v1';
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ best: ST.best, wins: ST.wins, total: ST.total, theme, base, auto, sound: A.on, mode, lang, names, fav, favK, sess, spd, cntMul })); } catch (e) {}
+}
+
+function hit(mx, my) {
+  for (const c of [...cups].sort((a, b) => b.z - a.z)) {
+    if (inHull(cupGeo(c).hullPts, mx, my)) return c;
+  }
+  return null;
+}
+const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointermove', e => {
+  if (state !== 'GUESSING' || busy) return;
+  const c = hit(...local(e)), id = c ? c.id : -1;
+  if (id !== hover) { hover = id; if (id >= 0) A.hover(); cv.style.cursor = id >= 0 ? 'pointer' : 'default'; }
+});
+cv.addEventListener('pointerleave', () => { hover = -1; cv.style.cursor = 'default'; });
+cv.addEventListener('pointerdown', e => {
+  A.init(); A.resume();
+  if (state === 'GUESSING' && !busy) { const c = hit(...local(e)); if (c) guess(c); }
+  else if (state === 'IDLE') startRound();
+});
+$('bStart').addEventListener('click', () => { A.init(); A.resume(); startRound(); });
+$('bReplay').addEventListener('click', () => { A.init(); A.resume(); replay(); });
+const toggleX = () => {
+  if (state === 'REPLAY') return;
+  xray = !xray;
+  if (xray && round && ['REVEAL', 'SHUFFLING', 'GUESSING'].includes(state)) round.peeked = true;
+  syncUI();
+};
+$('bXray').addEventListener('click', toggleX);
+$('bSound').addEventListener('click', () => { A.init(); A.resume(); A.setOn(!A.on); syncUI(); save(); });
+$('sTheme').addEventListener('change', e => setTheme(e.target.value));
+$('sLevel').addEventListener('change', e => { base = level = clamp(+e.target.value || 1, 1, 6); hud(); save(); });
+$('sMode').addEventListener('change', e => {
+  if (busy || !(state === 'IDLE' || state === 'RESULT')) { e.target.value = mode; return; }
+  mode = e.target.value === 'ball' ? 'ball' : 'names'; save(); setup();
+});
+$('cAuto').addEventListener('change', e => { auto = e.target.checked; save(); });
+function setSpd(v) {                    // множитель скорости тасования ×1…×10 (шаг 0.25)
+  spd = clamp(Math.round((+v || 1) * 4) / 4, 1, 10);
+  const txt = '×' + spd;
+  $('rSpeed').value = String(spd); $('vSpd').textContent = txt; $('gNom').textContent = txt;
+  if (state === 'SHUFFLING') shufMul = spd;   // меняется прямо во время перемешивания
+}
+$('rSpeed').addEventListener('input', e => { setSpd(e.target.value); save(); });
+function setCnt(v) {                    // сколько перестановок за раунд: множитель ×1…×5 к числу ходов уровня
+  cntMul = clamp(Math.round((+v || 2) * 2) / 2, 1, 5);
+  $('rCount').value = String(cntMul); hud();
+}
+$('rCount').addEventListener('input', e => { setCnt(e.target.value); save(); });
+$('cnDn').addEventListener('click', () => { setCnt(cntMul - .5); save(); });
+$('cnUp').addEventListener('click', () => { setCnt(cntMul + .5); save(); });
+$('spDn').addEventListener('click', () => { setSpd(spd - .25); save(); });
+$('spUp').addEventListener('click', () => { setSpd(spd + .25); save(); });
+$('bLang').addEventListener('click', () => { lang = lang === 'kk' ? 'ru' : 'kk'; applyLang(); save(); });
+
+// панель имён
+const panel = $('panel'), tNames = $('tNames'), pErr = $('pErr');
+const sFav = $('sFav'), sFavK = $('sFavK');
+const parseNames = () => tNames.value.split('\n').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 6);
+function fillFav(keep) {                // список «чаще выпадает» строится из имён в поле
+  const list = parseNames(), cur = keep ?? sFav.value;
+  sFav.replaceChildren(new Option(t('favNone'), ''), ...list.map(n => new Option(n, n)));
+  sFav.value = list.includes(cur) ? cur : '';
+  sFavK.disabled = !sFav.value;
+}
+sFavK.replaceChildren(...[1, 2, 3, 4, 5, 6, 7, 8].map(n => new Option('', String(n))));
+tNames.addEventListener('input', () => fillFav());
+sFav.addEventListener('change', () => { sFavK.disabled = !sFav.value; });
+const openPanel = () => {
+  tNames.value = names.join('\n'); pErr.textContent = '';
+  for (const o of sFavK.options) o.textContent = t('favCount', +o.value);
+  fillFav(fav); sFavK.value = String(favK);
+  panel.hidden = false; tNames.focus();
+};
+const closePanel = () => { panel.hidden = true; $('bNames').focus(); };
+$('bNames').addEventListener('click', openPanel);
+$('pCancel').addEventListener('click', closePanel);
+$('pReset').addEventListener('click', () => { tNames.value = DEFAULT_NAMES.join('\n'); pErr.textContent = ''; fillFav(DEFAULT_NAMES[0]); sFavK.value = '3'; });
+$('pSave').addEventListener('click', () => {
+  const list = parseNames();
+  if (list.length < 3) { pErr.textContent = t('errFew'); return; }
+  names = list; fav = list.includes(sFav.value) ? sFav.value : ''; favK = clamp(+sFavK.value || 3, 1, 8);
+  closePanel(); setup(); save();
+});
+panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
+
+addEventListener('keydown', e => {
+  if (!panel.hidden) { if (e.key === 'Escape') closePanel(); return; }
+  if (!sumEl.hidden) { if (e.key === 'Escape') closeSum(); return; }
+  if (e.target.closest && e.target.closest('select,input,textarea')) return;
+  const k = e.key.toLowerCase(), n = +k;
+  if (k === '+' || k === '=') { setSpd(spd + .25); save(); return; }
+  if (k === '-' || k === '_') { setSpd(spd - .25); save(); return; }
+  if (n >= 1 && n <= N && state === 'GUESSING' && !busy) { A.init(); guess(cups.find(c => c.slot === n - 1)); }
+  else if ((k === ' ' || k === 'enter') && e.target === document.body) { e.preventDefault(); A.init(); A.resume(); startRound(); }
+  else if (k === 'r' || k === 'к') { A.init(); replay(); }
+  else if (k === 'x' || k === 'ч') toggleX();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!A.ctx) return;
+  if (document.hidden) { A.loops(0, 0); A.ctx.suspend().catch(() => {}); } else A.resume();
+});
+let rz = 0;
+const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(resize); });
+ro.observe(stage);
+
+function boot(d) {
+  d = d || {};
+  const s = load();
+  ST.best = s.best | 0; ST.wins = s.wins | 0; ST.total = s.total | 0;
+  const th = d.theme || s.theme; theme = THEMES[th] ? th : 'oak';
+  base = clamp((d.base || s.base || 1) | 0, 1, 6);
+  level = clamp((d.level || base) | 0, 1, 9);
+  auto = d.auto ?? s.auto ?? true;
+  A.on = d.sound ?? s.sound ?? true;
+  streak = d.streak | 0;
+  spd = clamp(+(d.spd ?? s.spd ?? 1) || 1, 1, 10);
+  cntMul = clamp(+(d.cntMul ?? s.cntMul ?? 2) || 2, 1, 5);
+  const lg = d.lang || s.lang; lang = lg === 'ru' ? 'ru' : 'kk';
+  const md = d.mode || s.mode; mode = md === 'ball' ? 'ball' : 'names';
+  const nl = Array.isArray(d.names) ? d.names : Array.isArray(s.names) ? s.names : null;
+  if (nl && nl.length >= 3) names = nl.slice(0, 6).map(String);
+  const sv = d.fav !== undefined ? d : s;              // кто открывается под стаканом и текущая серия из 8 партий
+  if (typeof sv.fav === 'string') fav = sv.fav;
+  if (sv.favK) favK = clamp(sv.favK | 0, 1, 8);
+  $('sTheme').value = theme; $('sLevel').value = String(base); $('cAuto').checked = auto; $('sMode').value = mode;
+  document.body.dataset.skin = theme;
+  ACC = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#f0c27b';
+  setup();
+  const ss0 = sv.sess;                                // продолжить начатую серию после перезагрузки
+  if (ss0 && Number.isInteger(ss0.n) && ss0.n >= 0 && ss0.n <= SESSION && Array.isArray(ss0.rig) && Array.isArray(ss0.log)
+    && ss0.rig.every(i => Number.isInteger(i) && i >= 0 && i < SESSION) && ss0.log.length === ss0.n
+    && ss0.log.every(r => r && typeof r.t === 'string' && typeof r.s === 'string')) {
+    sess = { n: ss0.n, rig: ss0.rig.slice(), log: ss0.log.map(r => ({ t: r.t, s: r.s, w: !!r.w })) };
+  }
+  hud(); syncUI();
+  setSpd(spd); setCnt(cntMul);
+  window.claude?.hot?.snapshot?.(() => ({ theme, base, level, auto, sound: A.on, streak, lang, mode, names, fav, favK, sess, spd, cntMul }));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildStatic());
+  requestAnimationFrame(t0 => { last = t0; requestAnimationFrame(frame); });
+}
+const HOT = window.claude?.hot;
+if (HOT?.ready) HOT.ready(boot); else boot(HOT?.data ?? {});
+}
+</script>
+</body>
+</html>
